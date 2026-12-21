@@ -46,15 +46,6 @@ zip -X hora.wgt config.xml index.html app.js style.css icon.png
 Then install with `sdb install hora.wgt`, or push it through Tizen Homebrew /
 [tizen-tap](https://github.com/lvndry/tizen-tap).
 
-## Tech
-
-Plain HTML/CSS/JavaScript — no frameworks, no build step, no network
-dependency (solar data caches daily, with an offline table as fallback). It
-runs on the TV's Chromium M76 webview: no flex `gap`, no `inset`, no
-`place-items`, and every animation is a bounded transform/opacity/WAAPI layer.
-Each clock reconstructs its state from time alone, so waking the TV never
-replays a missed minute.
-
 ## License
 
 MIT
