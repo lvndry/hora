@@ -973,65 +973,75 @@
     var strip = part('film');
     var horse = part('horse', strip);
     var shutter = part('shutter', strip);
-    var shutterEdge = part('registration', strip);
     horse.innerHTML = '<svg viewBox="0 0 300 180" fill="currentColor">' +
-      '<defs><path id="hind" d="M69 68C82 56 103 66 102 83Q101 95 92 102L68 122' +
-        'Q65 125 64 132L60 148Q61 153 58 156L61 161L66 165V167H51L52 160L50 154' +
-        'Q49 151 52 147L55 126L54 120Q67 105 67 95C64 84 63 75 69 68Z"/>' +
-      '<path id="fore" d="M164 73Q175 62 190 73C192 92 183 103 183 114Q185 119 182 124' +
-        'L181 148Q184 152 182 155L186 160L193 165V167H178L177 161L172 154L174 148' +
-        'L173 125Q170 120 172 115C172 102 162 95 164 73Z"/></defs>' +
-      '<g fill="#716555"><use href="#hind" class="rear"/><use href="#fore" class="front"/></g>' +
-      '<path d="M79 55C45 40 45 82 8 91Q19 93 29 89Q24 96 13 101C42 100 49 77 63 67L51 82Q64 69 81 63Z"/>' +
-      '<path d="M63 75C63 54 80 44 102 50C146 63 153 42 174 48C206 57 202 99 174 101' +
-        'C142 111 122 90 101 96C82 102 63 97 63 75Z"/>' +
-      '<g class="neck"><path d="M150 54C180 45 187 11 222 18L226 8Q230 11 230 18L240 6' +
-        'Q241 14 236 21Q245 25 247 32L264 48Q267 52 262 58Q259 62 253 59L234 46' +
-        'Q226 49 219 41C206 47 206 70 194 88Q185 100 170 97Z"/>' +
-      '<path d="M224 19C194 5 182 34 157 33Q164 36 172 35L150 45Q165 46 178 40L168 49Q193 42 207 26Z"/>' +
-      '<path fill="none" stroke="#a45539" stroke-width="3" d="M220 41L236 21M229 30L253 51M247 55L259 43"/>' +
-      '<path fill="#ded5bf" d="M235 30Q238 27 241 30Q239 34 235 30ZM257 52Q258 48 262 51Q260 54 257 52Z"/></g>' +
+      '<defs><path id="hind" d="M66 60C83 51 106 62 103 83Q100 96 81 101' +
+        'L56 108Q50 109 46 114L36 123Q34 128 29 128L26 134L15 138L18 125L25 121' +
+        'Q26 117 31 117L42 106L43 100Q61 92 62 79Z"/>' +
+      '<path id="lead" d="M170 76Q184 67 193 80L205 91L233 105Q241 110 233 116' +
+        'L216 135Q215 141 209 140L205 145L194 144L200 133L207 131Q209 127 213 127' +
+        'L222 111L193 105Q169 99 170 76Z"/>' +
+      '<path id="fore" d="M165 77Q179 63 189 80L190 96L204 119Q208 126 199 129' +
+        'L169 140Q167 145 161 143L156 148L145 146L152 135L159 134Q162 130 168 132' +
+        'L190 121L176 107Q163 100 165 77Z"/></defs>' +
+      '<use href="#hind" class="rear"/><use href="#lead" class="front"/>' +
+      '<path d="M83 51C57 28 39 61 5 38Q13 51 32 54Q19 56 3 51C23 72 49 51 63 59' +
+        'Q44 59 29 70C49 63 58 71 77 63Z"/>' +
+      '<path d="M61 75C59 50 78 35 102 44C135 57 155 45 178 53C207 62 206 99 180 106' +
+        'C150 115 131 92 106 94C86 96 64 101 61 75Z"/>' +
+      '<g class="neck"><path d="M151 52C186 52 197 18 239 27L243 15Q248 19 247 26L258 16' +
+        'Q258 24 253 30Q262 34 264 41L283 56Q287 60 281 67Q278 71 271 68L251 56' +
+        'Q241 59 233 50C214 55 209 83 192 97Q182 104 169 99Z"/>' +
+      '<path d="M241 29C216 13 194 29 166 16Q174 25 187 26Q161 24 146 32' +
+        'Q165 30 180 36L149 43Q171 48 193 40L180 49Q205 45 222 33Z"/>' +
+      '<path fill="#ded5bf" d="M252 39Q255 36 258 39Q256 43 252 39ZM275 61Q276 57 280 60Q278 63 275 61Z"/></g>' +
       '<use href="#hind" class="rear"/><use href="#fore" class="front"/></svg>';
     var legs = horse.querySelectorAll('use');
     var neck = horse.querySelector('.neck');
+    // At 28% of the strip, 125% of the horse's width puts its center 35% off center.
+    function pose(side, facing) {
+      return 'translateX(' + side * 125 + '%) scaleX(' + facing + ')';
+    }
     return { solar: true, render: function (s) {
       var m = s.minute;
       if (s.fresh) {
         var sun = s.solar;
-        var start = sun.civilBegin;
         var noon = sun.noon || Math.round((sun.sunrise + sun.sunset) / 2);
         var run = m >= noon && m < sun.sunset;
-        var home = m >= sun.sunset || m < start;
-        var graze = m >= sun.sunrise + 65 && m < noon;
-        var pos = home ? 14 + 67 * unit((sun.civilEnd + 60 - m) / (sun.civilEnd + 60 - sun.sunset)) :
-          run ? 44 + 37 * unit((m - noon) / (sun.sunset - noon)) :
-          14 + 30 * unit((m - start) / (sun.sunrise + 65 - start));
-        if (m < start) pos = 14;
-        horse.style.left = pos + '%';
-        horse.style.transform = 'translateX(-50%) scaleX(' + (home ? -1 : 1) + ')';
-        neck.style.transform = 'rotate(' + (graze ? 82 : 0) + 'deg)';
-        var span = graze ? 5 : run ? 38 : 17;
+        var graze = !s.live && m >= sun.sunrise + 65 && m < noon;
         var direction = s.dailySeed % 2 ? 1 : -1;
+        var travel = !s.live && m % 2 ? -direction : direction;
+        horse.style.transform = pose(s.live ? -travel : travel, travel);
+        neck.style.transform = 'rotate(' + (graze ? 82 : 0) + 'deg)';
+        var span = run ? 17 : 12;
         var cross = s.animate && (!s.live || (m + s.dailySeed) % 3 === 0);
+        // Twelve half-strides per pass. Reverse in place between exposures.
+        var delay = s.live ? -s.second * 1000 : 2700;
+        if (s.live || cross) {
+          var pass = [{ transform: pose(-travel, travel) }, { transform: pose(travel, travel) }];
+          if (s.live) {
+            pass[1].offset = .5;
+            pass.push({ transform: pose(travel, -travel), offset: .5 }, { transform: pose(-travel, -travel) });
+          }
+          horse.animate(pass, { delay: delay, duration: s.live ? 12000 : 6000, iterations: s.live ? 5 : 1,
+            easing: s.live ? 'steps(120)' : 'steps(60)', fill: 'backwards' });
+        }
         legs.forEach(function (leg, i) {
-          var angle = (i === 0 || i === 3 ? 1 : -1) * span;
+          var angle = (i === 0 || i === 3 ? 1 : -1) * span * (i % 2 ? .5 : 1);
           leg.style.transform = 'rotate(' + angle + 'deg)';
-          if (cross) leg.animate([{ transform: leg.style.transform }, { transform: 'rotate(' + -angle + 'deg)' }],
-            { delay: 2700, duration: 500, iterations: 12, direction: 'alternate', easing: 'steps(5)' });
+          if (s.live || cross) leg.animate([{ transform: leg.style.transform }, { transform: 'rotate(' + -angle + 'deg)' }],
+            { delay: delay, duration: 500, iterations: s.live ? 120 : 12, direction: 'alternate', easing: 'steps(5)' });
         });
         if (cross) {
-          var center = (pos - 50) * 2.5;
           play(shutter, [
             { transform: 'translateX(' + -180 * direction + '%)' },
-            { transform: 'translateX(' + (center - 18 * direction) + '%)', offset: .24 },
-            { transform: 'translateX(' + (center + 18 * direction) + '%)', offset: .76 },
+            { transform: 'translateX(' + -18 * direction + '%)', offset: .24 },
+            { transform: 'translateX(' + 18 * direction + '%)', offset: .76 },
             { transform: 'translateX(' + 180 * direction + '%)' }
           ], 11400, 0, 'linear');
-          play(neck, [{ transform: neck.style.transform }, { transform: 'rotate(' + (graze ? 71 : 7) + 'deg)' },
-            { transform: neck.style.transform }], 6000, 2700);
+          play(neck, [{ transform: 'rotate(0deg)' }, { transform: 'rotate(7deg)' },
+            { transform: 'rotate(0deg)' }], 6000, 2700);
         }
       }
-      if (s.live && s.animate) play(shutterEdge, [{ opacity: .32 }, { opacity: .64 }, { opacity: .32 }], 980);
     }};
   }
 
@@ -1334,73 +1344,41 @@
   /* ---------------- Rake · Sand ---------------- */
 
   function buildRake() {
-    // At 720p one distance field replaces up to 130 nested outline layers.
-    // Rebuild it on the minute. The straight comb marks stay in CSS.
-    var w = 1280, h = 720;
-    var sand = surface(w, h);
+    // Each stone carries its own 24vh patch of sand, even off a 16:9 panel.
     var ripple = painter();
-    var field = new Uint16Array(w * h);
-    var pixels = sand.createImageData(w, h);
-    var colors = new Uint32Array(pixels.data.buffer);
-    var palette = new Uint32Array(4096);
-    var centers = [288, 480, 800, 992];
-    function distance(time) {
-      sand.clearRect(0, 0, w, h);
-      centers.forEach(function (x, i) {
-        sand.save();
-        sand.translate(x, 346);
-        sand.scale(.72, .72);
-        sand.translate(-120, -180);
-        sand.fillStyle = 'rgb(' + (i * 64) + ',0,0)';
-        sand.fill(new Path2D(outlines[time[i]]), 'evenodd');
-        sand.restore();
-      });
-      var mask = sand.getImageData(0, 0, w, h).data;
-      // Chamfer distances in quarter pixels, with two extra low bits for
-      // the stone ID. Every step must be a multiple of four to preserve it.
-      field.fill(4095);
-      var j;
-      for (j = 2 * w + 2; j < field.length - 2 * w - 2; j++) {
-        field[j] = mask[j * 4 + 3] > 127 ? Math.round(mask[j * 4] / 64) :
-          Math.min(4095, field[j - 1] + 16, field[j - w] + 16,
-            field[j - w - 1] + 24, field[j - w + 1] + 24,
-            field[j - w - 2] + 36, field[j - w + 2] + 36,
-            field[j - 2 * w - 1] + 36, field[j - 2 * w + 1] + 36);
-      }
-      for (j = field.length - 2 * w - 3; j > 2 * w + 1; j--) {
-        field[j] = Math.min(field[j], field[j + 1] + 16, field[j + w] + 16,
-          field[j + w + 1] + 24, field[j + w - 1] + 24,
-          field[j + w + 2] + 36, field[j + w - 2] + 36,
-          field[j + 2 * w + 1] + 36, field[j + 2 * w - 1] + 36);
-      }
-    }
+    var patches = [];
+    row.querySelectorAll('.points i').forEach(function (stone) {
+      var canvas = part('rings', stone, 'canvas');
+      canvas.width = canvas.height = 192;
+      patches.push(canvas.getContext('2d'));
+    });
     function rings(ages, seconds, changed, sweep) {
-      ages.forEach(function (age, i) {
-        var count = Math.max(1, Math.min(60, age));
-        var pitch = Math.min(10, 176 / count);
+      patches.forEach(function (sand, i) {
+        sand.clearRect(0, 0, 192, 192);
         var phase = (seconds / 12 + i * .29) % 1;
-        for (var k = 0; k < 1024; k++) {
-          var radius = k / 4;
-          var band = (radius - 6) / pitch;
-          var wave = Math.sin(2 * Math.PI * (band - phase));
-          var edge = unit((count - band) * .8);
-          if (changed.indexOf(i) >= 0) edge *= unit(sweep * (count + 1) - band);
-          // Little-endian RGBA on Tizen. Fade the ridges back into the raked sand.
-          var v = Math.round(108 + wave * 16 * unit(band + .4) - 46 * unit(1 - radius / 6));
-          palette[k * 4 + i] = (v + 10) | ((v - 4) << 8) | ((v - 24) << 16) | (Math.round(edge * 238) << 24);
+        var count = 6 + ages[i] * 5;
+        if (changed.indexOf(i + 2) >= 0) count = 3 + (count - 3) * sweep;
+        for (var k = phase; k < count; k++) {
+          var radius = 23 + k * 6;
+          sand.globalAlpha = unit(count - k) * unit(k) * unit((85 - radius) / 40);
+          sand.beginPath();
+          sand.arc(96, 96, radius, 0, 2 * Math.PI);
+          sand.lineWidth = 2.5;
+          sand.strokeStyle = '#493820';
+          sand.stroke();
+          sand.beginPath();
+          sand.arc(96, 96, radius + 2.2, 0, 2 * Math.PI);
+          sand.lineWidth = 1.6;
+          sand.strokeStyle = '#c9b48c';
+          sand.stroke();
         }
       });
-      for (var j = 0; j < field.length; j++) colors[j] = palette[field[j]];
-      sand.putImageData(pixels, 0, 0);
     }
     return { stop: ripple.stop, render: function (s) {
       if (!s.fresh) return;
-      var m = s.minute % 60, h = s.now.getHours();
-      // The leading 1 in twelve-hour mode survives noon and midnight.
-      var lead = settings.h24 ? h % 10 : (h % 12 + 2) % 12;
-      if (!settings.h24 && lead >= 3) lead -= 3;
-      var ages = [lead * 60 + m, m, m % 10, 0];
-      distance(s.time);
+      var m = s.minute % 60;
+      // The upper and lower rings grow over the hour and ten minutes respectively.
+      var ages = [m / 60, (m % 10) / 10];
       var t = s.second;
       rings(ages, t, s.changed, s.animate ? 0 : 1);
       if (s.live || s.animate) ripple.run(6, s.live ? (60 - s.second) * 1000 : 6000, function (ms) {

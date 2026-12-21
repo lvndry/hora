@@ -351,8 +351,8 @@ body {
 .film {
   position: absolute; left: 10%; right: 10%; top: 52%; bottom: 15%;
   border: .16vh solid #25231f9c; overflow: hidden; opacity: .89;
-  background: repeating-linear-gradient(90deg, #25231f20 0, #25231f20 1px, transparent 1px, transparent 5%),
-    repeating-linear-gradient(#25231f19 0, #25231f19 1px, transparent 1px, transparent 20%);
+  background: repeating-linear-gradient(90deg, #25231f0c 0, #25231f0c 1px, transparent 1px, transparent 5%),
+    repeating-linear-gradient(#25231f09 0, #25231f09 1px, transparent 1px, transparent 20%);
 }
 /* One static tile for both sprocket rails, clear of the moving frame. */
 .film::before, .film::after {
@@ -362,17 +362,13 @@ body {
 }
 .film::before { top: 0; }
 .film::after { bottom: 0; }
-.horse { position: absolute; top: 7%; width: 28%; height: 86%; color: #302c25; }
+.horse { position: absolute; top: 7%; left: 36%; width: 28%; height: 86%; color: #302c25; }
 .rear { transform-origin: 84px 79px; }
 .front { transform-origin: 177px 82px; }
 .neck { transform-origin: 181px 71px; }
 .shutter {
   position: absolute; top: 7%; left: 30%; width: 40%; height: 86%; transform: translateX(-180%);
   background: repeating-linear-gradient(90deg, #ded5bf60 0, #ded5bf60 .5vh, #25231f52 .5vh, #25231f52 .63vh);
-}
-.registration {
-  position: absolute; top: 7%; left: 49.9%; width: .2%; height: 6%;
-  background: #94503B; opacity: .32;
 }
 
 /* ---------- Perch · Wire ---------- */
@@ -438,10 +434,21 @@ body {
   filter: drop-shadow(0 -.16vh 0 #f6e5c4) drop-shadow(.14vh .38vh .16vh #302719);
 }
 [data-skin="rake"] .points i {
+  position: relative;
   width: 5.4vh; height: 4.2vh; border-radius: 64% 36% 49% 51% / 65% 55% 45% 35%;
-  background: radial-gradient(ellipse at 32% 14%, #918a7c, #514e46 48%, #292823 84%);
-  border-top: .22vh solid #d6c9ac;
-  box-shadow: 0 .18vh 0 #211f1a, .18vh .44vh .28vh #281f16cc;
+  background: linear-gradient(145deg, #888172, #585448 43%, #35332c 76%, #28261f);
+  box-shadow: inset .12vh .18vh .32vh #e8d6b458, 0 .15vh 0 #211f1a;
+}
+[data-skin="rake"] .points i::before {
+  content: ""; position: absolute; z-index: -1;
+  left: 2%; bottom: -19%; width: 112%; height: 48%;
+  border-radius: 50%; background: #1d140a80; filter: blur(.44vh);
+}
+[data-skin="rake"] .rings {
+  position: absolute; z-index: -2; left: 50%; top: 50%;
+  width: 24vh; height: 24vh; transform: translate(-50%, -50%);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #0003 calc(50% - 5vw),
+    #000 calc(50% - 3vw), #000 calc(50% + 3vw), #0003 calc(50% + 5vw), transparent);
 }
 [data-skin="rake"] .points i + i { border-radius: 42% 58% 37% 63% / 56% 64% 36% 44%; }
 [data-skin="rake"] .flip-date {
