@@ -1,11 +1,8 @@
 # Hora
 
-Ambient clocks for a Samsung TV. Seventeen worlds, one time.
-
-The TV becomes a clock — a flip clock, a nixie tube, an odometer, a cloister lit
-by the real sun, a zen garden, a sunflower that follows it. Each clock is its
-own engine. Pick one with the remote and it fills the screen; Random picks for
-you, and auto-rotate cycles through all seventeen every ten minutes.
+Seventeen ambient clock engines for a Samsung TV — an odometer, a split-flap clock,
+a sunlit cloister, a zen garden, birds that land on the digits. Pick one with the
+remote, or let Random choose.
 
 ![All seventeen clocks](screenshot.png)
 
@@ -33,9 +30,9 @@ you, and auto-rotate cycles through all seventeen every ten minutes.
 
 ## Settings
 
-24-hour time, seconds, date, skin, and auto-rotate. Seconds are expressed
-through each world's motion, never as extra numbers. Any key on the remote
-opens settings; ↑↓ move, ←→ or OK change, BACK closes. Choices persist.
+24-hour time, seconds, date, skin, and auto-rotate (every ten minutes). Seconds
+show as a small themed readout. Any key opens settings; ↑↓ move, ←→ or OK change,
+BACK closes. Choices persist.
 
 ## Install
 
