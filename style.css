@@ -1,9 +1,4 @@
-/* Hora — clocks × skins.
-   Palettes live in CSS custom properties per [data-skin] block; card geometry
-   in --h. Sky and sea scenes are layered divs animated with opacity/transform
-   only (Chromium M76 floor: no flex gap, no inset, no place-items, no @property).
-   All motion is WAAPI or compositor transforms (app.js). */
-
+/* Hora — Samsung TV, Chromium M76 */
 :root {
   --accent: #2dd4bf;
   --mono: 'IBM Plex Mono', 'SF Mono', ui-monospace, Menlo, monospace;
@@ -18,22 +13,6 @@
   --seam: rgba(0, 0, 0, .55);
   --cap: #6f6c64;
 }
-#stage[data-skin="solari"] {
-  --page: #14100c;
-  --card-a: #2e2418; --card-a2: #241c10;
-  --card-b2: #1e160c; --card-b: #171008;
-  --digit: #e8dcc0;
-  --seam: rgba(0, 0, 0, .6);
-  --cap: #7a6a4e;
-}
-#stage[data-skin="ember"] {
-  --page: #0a0705;
-  --card-a: #1c1209; --card-a2: #150d06;
-  --card-b2: #100a04; --card-b: #0b0603;
-  --digit: #ffb46b;
-  --seam: rgba(0, 0, 0, .7);
-  --cap: #7a5230;
-}
 #stage[data-skin="roll"] {
   --page: #0b0d10;
   --card-a: #1d242c; --card-a2: #161c23;
@@ -41,55 +20,6 @@
   --digit: #dfe7ee;
   --seam: rgba(0, 0, 0, .55);
   --cap: #5d6b78;
-}
-
-/* ---------- skin palettes: astral (sky) ---------- */
-#stage[data-skin="astral-nocturne"] {
-  --page: #050a18; --digit: #f2efe6; --cap: #5d6a85;
-  --star: #e8ecf5; --horizon-c: rgba(232, 236, 245, .22); --moon-c: #f4f1e4;
-  --sky-day-a: #16283f;    --sky-day-b: #274156;
-  --sky-golden-a: #2a1f33; --sky-golden-b: #4a3350;
-  --sky-civil-a: #1a1a2e;  --sky-civil-b: #2e2a45;
-  --sky-nautical-a: #12142a; --sky-nautical-b: #1e2138;
-  --sky-astral-a: #0a0d1e; --sky-astral-b: #131730;
-  --sky-night-a: #050a18;  --sky-night-b: #0d1b33;
-}
-#stage[data-skin="astral-afterglow"] {
-  --page: #0c0908; --digit: #ffe9c4; --cap: #7a5c42;
-  --star: #f5e8d0; --horizon-c: rgba(245, 232, 208, .22); --moon-c: #f5e8d0;
-  --sky-day-a: #2e2a20;    --sky-day-b: #4a4030;
-  --sky-golden-a: #3a2410; --sky-golden-b: #7a4518;
-  --sky-civil-a: #2a1a10;  --sky-civil-b: #45291a;
-  --sky-nautical-a: #1c1210; --sky-nautical-b: #2e1c14;
-  --sky-astral-a: #120c0a; --sky-astral-b: #1e1410;
-  --sky-night-a: #0c0908;  --sky-night-b: #2a1608;
-}
-#stage[data-skin="astral-moonrise"] {
-  --page: #070b12; --digit: #e6ecf4; --cap: #4a5a6e;
-  --star: #dfe6f2; --horizon-c: rgba(223, 230, 242, .2); --moon-c: #f4f1e4;
-  --sky-day-a: #1a2530;    --sky-day-b: #2c3e4e;
-  --sky-golden-a: #22303c; --sky-golden-b: #3a4e5e;
-  --sky-civil-a: #18222c;  --sky-civil-b: #283642;
-  --sky-nautical-a: #111a22; --sky-nautical-b: #1c2832;
-  --sky-astral-a: #0b1219; --sky-astral-b: #141e28;
-  --sky-night-a: #070b12;  --sky-night-b: #16222e;
-}
-
-/* ---------- skin palettes: tide (sea) ---------- */
-#stage[data-skin="tide-abyss"] {
-  --page: #04090f; --digit: #eef4f2; --cap: #4a6a72;
-  --water-a: #123a52; --water-b: #0a2233;
-  --wave-1: #123a52; --wave-2: #16455f; --glint: #9fd8d2;
-}
-#stage[data-skin="tide-lagoon"] {
-  --page: #16222c; --digit: #f0e6d2; --cap: #5a7a76;
-  --water-a: #2f6f6a; --water-b: #1d4a47;
-  --wave-1: #2f6f6a; --wave-2: #cfe8e2; --glint: transparent;
-}
-#stage[data-skin="tide-sumisea"] {
-  --page: #0b0d0e; --digit: #e8e4d8; --cap: #5a5f58;
-  --water-a: #121a1e; --water-b: #0d1316;
-  --wave-1: #e8e4d8; --wave-2: #8a9188; --glint: transparent;
 }
 
 /* ---------- base ---------- */
@@ -138,80 +68,7 @@ body {
 .flip-seconds-wrap { display: flex; margin-left: 1.4vw; opacity: .85; }
 .flip-seconds-wrap > * + * { margin-left: .7vw; }
 .flip-seconds { --h: 7vh; }
-.bare-seconds { --h: 7vh; }
-
-/* ---------- bare numerals (sky + sea clocks) ---------- */
-.bare-num {
-  font-size: var(--h); line-height: 1; font-weight: 600;
-  color: var(--digit); font-variant-numeric: tabular-nums;
-  text-shadow: 0 2px 24px rgba(0, 0, 0, .45);
-}
-
-/* floating placement for nature clocks */
-#stage.bare-mode .flip-stack { position: absolute; left: 0; right: 0; }
-#stage.bare-mode[data-skin^="astral"] .flip-stack { top: 34%; }
-#stage.bare-mode[data-skin^="tide"] .flip-stack { top: 22%; }
-.date-floating { position: absolute; left: 0; right: 0; text-align: center; z-index: 1; }
-#stage.bare-mode[data-skin^="astral"] .date-floating { top: 71%; }
-#stage.bare-mode[data-skin^="tide"] .date-floating { top: 10%; }
-
-/* ---------- astral scene ---------- */
-.sky-layers { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
-.sky-layer {
-  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
-  opacity: 0; transition: opacity 40s linear;
-}
-.sky-layer[data-phase="day"]    { background: linear-gradient(180deg, var(--sky-day-a), var(--sky-day-b)); }
-.sky-layer[data-phase="golden"] { background: linear-gradient(180deg, var(--sky-golden-a), var(--sky-golden-b)); }
-.sky-layer[data-phase="civil"]  { background: linear-gradient(180deg, var(--sky-civil-a), var(--sky-civil-b)); }
-.sky-layer[data-phase="nautical"] { background: linear-gradient(180deg, var(--sky-nautical-a), var(--sky-nautical-b)); }
-.sky-layer[data-phase="astral"] { background: linear-gradient(180deg, var(--sky-astral-a), var(--sky-astral-b)); }
-.sky-layer[data-phase="night"]  { background: linear-gradient(180deg, var(--sky-night-a), var(--sky-night-b)); }
-
-.stars { position: absolute; top: 0; left: 0; right: 0; bottom: 0; opacity: 0; transition: opacity 30s linear; }
-.stars.on { opacity: 1; }
-.stars i {
-  position: absolute; border-radius: 50%;
-  background: var(--star, #e8ecf5);
-  animation: twinkle 7s ease-in-out infinite alternate;
-}
-@keyframes twinkle { from { opacity: .25; } to { opacity: .95; } }
-
-.horizon {
-  position: absolute; left: 8%; right: 8%; top: 68%; height: 1px;
-  background: linear-gradient(90deg, transparent, var(--horizon-c, rgba(232, 236, 245, .25)), transparent);
-}
-
-.moon {
-  position: absolute; width: 3.4vh; height: 3.4vh; border-radius: 50%;
-  background: var(--moon-c, #f4f1e4);
-  box-shadow: 0 0 26px 8px rgba(244, 241, 228, .22);
-  opacity: 0;
-  transition: opacity 60s linear, top 60s linear, left 60s linear;
-}
-.moon.on { opacity: 1; }
-
-/* ---------- tide scene ---------- */
-.water {
-  position: absolute; left: 0; right: 0; bottom: 0; height: 100%;
-  background: linear-gradient(180deg, var(--water-a), var(--water-b));
-  transition: transform 3s linear;
-  will-change: transform;
-}
-.water::before {
-  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px;
-  background: var(--glint, transparent);
-}
-.wave {
-  position: absolute; left: 0; top: -4.3vh; width: 200%; height: 4.4vh;
-  background-repeat: repeat-x; background-size: 50% 100%;
-  animation: wave-drift 18s linear infinite;
-  will-change: transform;
-}
-.wave.fast { top: -3.9vh; opacity: .65; animation-duration: 29s; }
-@keyframes wave-drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-
-/* ---------- shared card geometry (flip + tube + reel) ---------- */
+/* ---------- shared card geometry (flip + reel) ---------- */
 .flap-card {
   position: relative; width: calc(var(--h) * .74); height: var(--h);
   perspective: calc(var(--h) * 4);
@@ -243,23 +100,6 @@ body {
 .flap-card .flap-a { z-index: 5; transform-origin: bottom; }
 .flap-card .flap-b { z-index: 4; transform-origin: top; }
 
-/* ---------- ember: nixie tubes ---------- */
-#stage[data-skin="ember"] .flap-card .half {
-  border-radius: 14px;
-  background:
-    radial-gradient(120% 85% at 50% 8%, rgba(255, 150, 60, .10) 0%, rgba(255, 150, 60, 0) 55%),
-    linear-gradient(180deg, #17100a, #0e0804);
-  box-shadow:
-    inset 0 0 26px rgba(255, 140, 50, .10),
-    inset 0 1px 0 rgba(255, 255, 255, .05);
-}
-#stage[data-skin="ember"] .flap-card .num {
-  text-shadow: 0 0 18px rgba(255, 164, 92, .55), 0 0 46px rgba(255, 120, 40, .25);
-}
-#stage[data-skin="ember"] .flip-colon i {
-  box-shadow: 0 0 14px rgba(255, 164, 92, .6);
-}
-
 /* ---------- roll: odometer reels ---------- */
 .reel-card .half.top { border-radius: 12px 12px 2px 2px; }
 .reel-card .half.bottom { border-radius: 2px 2px 12px 12px; }
@@ -267,7 +107,7 @@ body {
   position: absolute; top: 0; left: 0; right: 0; bottom: 0;
   overflow: hidden; z-index: 2;
 }
-.reel-card .strip { display: block; will-change: transform; }
+.reel-card .strip { display: block; }
 .reel-card .reel-cell { height: var(--h); display: block; }
 .reel-card .reel-cell .num {
   position: static; display: block; width: 100%; text-align: center;
@@ -288,7 +128,7 @@ body {
 }
 .overlay[hidden] { display: none; }
 .panel {
-  width: min(560px, 76vw); border: 1px solid rgba(255, 255, 255, .1); border-radius: 18px;
+  width: 76vw; max-width: 560px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 18px;
   background: #121216; padding: 30px 38px 24px; display: grid; gap: 16px;
   box-shadow: 0 40px 120px -40px rgba(0, 0, 0, .9);
 }
@@ -302,9 +142,248 @@ body {
 .row.sel { border-color: var(--accent); background: rgba(45, 212, 191, .08); color: #e8e4da; }
 .row-val { font-size: 14px; color: var(--accent); letter-spacing: .06em; }
 .row-hint { font-size: 11px; color: #6f6c64; margin-left: 6px; letter-spacing: .04em; }
+.hint a { color: inherit; }
 .hint { text-align: center; font-size: 12.5px; color: #6f6c64; letter-spacing: .04em; }
 
 @media (prefers-reduced-motion: reduce) {
-  #stage, .flap-card .half, .sky-layer, .stars, .moon, .water { transition: none; }
-  .wave, .stars i { animation: none; }
+  #stage, .flap-card .half { transition: none; }
+}
+
+/* ---------- Shared 70vw face, 36vh cap height on a 16:9 panel ---------- */
+.world { --face-y: 48%; --date-y: 84%; --type: Arial, sans-serif; }
+.world .flip-stack {
+  position: absolute; top: 0; left: 0; height: 100%; width: 100%; display: block;
+}
+.world .flip-row {
+  position: absolute; left: 15%; width: 70%; top: calc(var(--face-y) - 18vh);
+  height: 36vh; color: var(--digit);
+  font: 700 42vh/36vh var(--type); font-variant-numeric: lining-nums tabular-nums;
+}
+.world .flip-row > * { margin-left: 0; }
+.world .slot { position: relative; width: 15vw; height: 100%; }
+.world .figure {
+  position: absolute; width: 100%; height: 100%; top: 0; left: 0;
+  text-align: center; transform: scale(1.05, 1.16);
+}
+.world svg { display: block; width: 100%; height: 100%; }
+.world .points {
+  width: 10vw; height: 56%; display: flex; flex-direction: column;
+  align-items: center; justify-content: space-between;
+}
+.world .points i { width: 4.4vh; height: 4.4vh; border-radius: 50%; background: currentColor; }
+.world .apm {
+  position: absolute; right: -5vw; bottom: 1vh; padding: 0;
+  font: 600 2.6vh/1 var(--mono); letter-spacing: .1em;
+}
+.world .flip-date {
+  position: absolute; top: var(--date-y); left: 6%; right: 6%; text-align: center;
+  font-size: 2vh; line-height: 1.4; letter-spacing: .29em;
+}
+.surface, .drift, .stone, .sunshaft, .uplight, .perspective, .garden {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+}
+
+/* ---------- Cloister · Travertine ---------- */
+#stage[data-skin="cloister"] {
+  --page: #CBBCA1; --digit: #584B3A; --cap: #584B3A;
+  --face-y: 44%; --date-y: 71%; --type: 'Times New Roman', serif;
+}
+.stone {
+  background:
+    linear-gradient(168deg, #584b3a73, transparent 66%) bottom / 100% 20% no-repeat,
+    linear-gradient(90deg, #584b3a40, transparent 15%, transparent 93%, #584b3a16) center top / 78% 80% no-repeat,
+    linear-gradient(90deg, #fff0d036 11%, transparent 11%, transparent 89%, #584b3a40 89%) top / 100% 80% no-repeat,
+    linear-gradient(115deg, #d6c9af, #CBBCA1 70%, #b2a38b);
+}
+.stone::after {
+  content: ""; position: absolute; top: 80%; left: 0; width: 100%; height: 20%;
+  background: #584b3a20; clip-path: polygon(0 100%, 11% 0, 89% 0, 100% 100%);
+}
+.uplight {
+  background: linear-gradient(0deg, #584b3a66, #FFF0D033 19.8%, #FFF0D0a3 20%, transparent 50%, #584b3a44);
+}
+.floor-lamp {
+  position: absolute; top: 79.9%; left: 44%; width: 12%; height: .2vh; opacity: .4;
+  background: linear-gradient(90deg, transparent, #FFF0D0, transparent);
+}
+.sunshaft {
+  background: linear-gradient(#FFF0D091, #FFF0D070 80%, #FFF0D040 80%, #FFF0D068);
+  clip-path: polygon(43% 0, 84% 0, 56% 80%, 63% 100%, 22% 100%, 15% 80%);
+}
+.slit { position: absolute; left: 49.85%; width: .3%; height: 44%; background: #FFF0D0; }
+.slit.upper { top: 0; }
+.slit.lower { top: 44%; height: 36%; }
+[data-skin="cloister"] .figure {
+  text-shadow: 0 .25vh .1vh #392e20, 0 -.16vh #fff0d0, var(--cast-x) var(--cast-y) 1.1vh #34281750;
+}
+[data-skin="cloister"] .points i { box-shadow: var(--cast-x) var(--cast-y) 1.1vh #34281750; }
+
+/* ---------- Carry · Bauhaus ---------- */
+#stage[data-skin="carry"] {
+  --page: #E9E3D5; --digit: #20201E; --cap: #625e54;
+  --face-y: 59%; --date-y: 86%;
+}
+.balance {
+  position: absolute; width: 58vw; left: 20%; top: 12%; height: .36vh;
+  background: #38362f; transform-origin: center;
+}
+.balance.large { top: 24%; }
+.balance::before {
+  content: ""; position: absolute; left: 50%; top: 100%;
+  border-left: .95vh solid transparent; border-right: .95vh solid transparent;
+  border-bottom: 1.9vh solid #827d70; margin-left: -.95vh;
+}
+.balance::after {
+  content: ""; position: absolute; right: -.25vw; bottom: 0;
+  width: .25vw; height: 1.6vh; background: inherit;
+}
+.sphere {
+  position: absolute; bottom: 100%; width: 2.15vw; height: 2.15vw;
+  border-radius: 50%; background: #363633;
+}
+.large .sphere { width: 3vw; height: 3vw; }
+.balance:not(.large) .newest, .aperture { background: #C9432D; }
+.aperture {
+  position: absolute; left: 18%; top: 5.65%; width: 1.6vh; height: 1.6vh;
+  border-radius: 50%; opacity: .48;
+}
+[data-skin="carry"] .points i { border-radius: 0; }
+
+/* ---------- Porter · Hotel ---------- */
+#stage[data-skin="porter"] {
+  --page: #101216; --digit: #C6B89C; --cap: #a3947b; --face-y: 45%;
+}
+[data-skin="porter"] .figure, [data-skin="rime"] .figure, [data-skin="ferrum"] .figure { transform: none; }
+[data-skin="porter"] .points i { background: #FFD78A; border-radius: .2vh; }
+.hall {
+  position: absolute; top: 68%; left: 15%; width: 70%; height: 1vh;
+  border-top: .13vh solid #c6b89c88; border-bottom: .1vh solid #c6b89c40;
+  background: repeating-linear-gradient(90deg, #c6b89c50 0, #c6b89c50 .13vh, transparent .13vh, transparent 3vw);
+}
+.guest {
+  position: absolute; bottom: 100%; width: .85vh; height: 1.85vh; background: #FFD78A;
+  clip-path: polygon(27% 0, 73% 0, 73% 24%, 98% 34%, 100% 75%, 79% 75%, 77% 100%, 56% 100%, 49% 70%, 38% 100%, 12% 100%, 15% 75%, 0 75%, 4% 34%, 27% 24%);
+}
+.seated { height: 1.25vh; }
+.suite {
+  position: absolute; bottom: 100%; left: 16.4%; width: 4%; height: 3.5vh;
+  border: .12vh solid #ffd78a77; background: #ffd78a17;
+}
+.breakfast { background: #ffd78a40; box-shadow: 0 0 2vh #ffd78a33; }
+.lift {
+  position: absolute; top: 3vh; width: 1.6vh; height: 2.1vh;
+  border: .2vh solid #937a53; background: #FFD78A; box-shadow: 0 0 1.1vh #ffbf54;
+}
+
+.lift .guest { bottom: 0; left: .15vh; height: 1.5vh; background: #58422a; }
+
+/* ---------- Rime · Hokkaido ---------- */
+#stage[data-skin="rime"] { --page: #101A24; --digit: #DCE7EC; --cap: #94a8b7; }
+[data-skin="rime"] #scene-bg { background: radial-gradient(ellipse at bottom, #243749, transparent 78%); }
+.snowfall { position: absolute; left: 0; top: 0; width: 100%; height: 150%; background-size: 100% 33.333333%; }
+.world .drift { top: -30vh; left: -15vw; width: 100vw; height: 100vh; }
+.cap, .cap::before, .cap::after {
+  position: absolute; bottom: 98.4%; background: #fff;
+  border-radius: 66% 51% 31% 30% / 87% 87% 20% 27%;
+}
+.cap::before { content: ""; left: 15%; bottom: 0; width: 48%; height: 124%; }
+.cap.shelf::after { content: ""; bottom: auto; top: var(--shelf); left: 20%; width: 60%; height: 68%; }
+
+/* ---------- Resonance · Aurum ---------- */
+#stage[data-skin="resonance"] {
+  --page: #17130F; --digit: #F2DFC0; --cap: #caa875;
+  --type: 'Times New Roman', serif;
+}
+[data-skin="resonance"] #scene-bg::after {
+  content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  background: radial-gradient(ellipse at 50% 48%, #17130F 33%, #17130fd4 49%, transparent 73%);
+}
+.glint {
+  position: absolute; left: 49.85%; top: 11%; width: .55vh; height: .55vh;
+  border-radius: 50%; background: #B78A42; box-shadow: 0 0 1.3vh #B78A42; opacity: 0;
+}
+
+/* ---------- Loom · Kyoto ---------- */
+#stage[data-skin="loom"] {
+  --page: #24292D; --digit: #DDD4BC; --cap: #c9c1ac; --type: var(--mono);
+}
+[data-skin="loom"] #scene-bg {
+  background: repeating-linear-gradient(90deg, #ddd4bc18 0, #ddd4bc18 1px, transparent 1px, transparent 6px),
+    repeating-linear-gradient(#ddd4bc0a 0, #ddd4bc0a 1px, transparent 1px, transparent 5px);
+}
+[data-skin="loom"] .surface { opacity: .66; }
+[data-skin="loom"] .figure {
+  color: transparent;
+  background: repeating-linear-gradient(125deg, #DDD4BC 0, #DDD4BC .4vh, #bfb79f .4vh, #bfb79f .5vh);
+  -webkit-background-clip: text; background-clip: text;
+}
+.shuttle { position: absolute; height: .26vh; width: 100%; background: #9B443A; }
+.selvedge { position: absolute; right: 5%; width: .36vw; height: 4.167%; background: #bf6354; opacity: .6; }
+
+/* ---------- Passage · Monolith ---------- */
+#stage[data-skin="passage"] { --page: #090C10; --digit: #D5DEE4; --cap: #95a3af; }
+.perspective {
+  background: linear-gradient(to top right, transparent 49.9%, #253541 50%, transparent 50.1%),
+    linear-gradient(to bottom right, transparent 49.9%, #253541 50%, transparent 50.1%);
+}
+.bay, .arch {
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 1.5vh;
+  border: 1px solid #718593; border-top-color: #b7c8d4; box-shadow: 0 0 0 .68vh #25354165;
+}
+.bay { left: 30%; top: 30%; width: 40%; height: 40%; }
+.chamber { border-color: #D5DEE4; }
+.arch { border-radius: inherit; border-width: .12vh; box-shadow: none; }
+.form0 { width: 22.5%; left: 38.75%; border-radius: 50%; }
+.form1 { border-radius: 50% 50% 0 0; }
+.form2 { width: 28%; left: 36%; border-radius: 40vh 40vh 1vh 1vh; }
+.form3 { border-radius: 50% / 16%; }
+.form4 { border-radius: 11vh; }
+.form5 { border-radius: 0; border-right: 1.6vh double #647d8e; border-left: 1.6vh double #647d8e; }
+[data-skin="passage"] .figure, [data-skin="passage"] .flip-date { text-shadow: 0 0 1vh #090c10, 0 0 2vh #090c10; }
+
+/* ---------- Ferrum · Magnetite ---------- */
+#stage[data-skin="ferrum"] {
+  --page: #111315; --digit: #E0E2DD; --cap: #8fa3ad; --face-y: 49%; --date-y: 71%;
+}
+[data-skin="ferrum"] .surface { opacity: .54; }
+[data-skin="ferrum"] .flip-date { text-shadow: 0 0 .5vh #111315, 0 0 1vh #111315; }
+
+/* ---------- Herbarium · Cyanotype ---------- */
+#stage[data-skin="herbarium"] {
+  --page: #123D64; --digit: #E1ECE2; --cap: #bdced2;
+  --face-y: 39%; --date-y: 63%; --type: 'Times New Roman', serif;
+}
+.garden { stroke: #7CA8B0; stroke-width: 1.4; opacity: .78; }
+.tendril { position: absolute; left: 0; top: 0; width: 100%; height: 100%; stroke: #7CA8B0; stroke-width: 1.8; }
+.pen {
+  position: absolute; left: 46%; top: 68%; width: 8%; height: .14vh;
+  background: #7CA8B0; transform-origin: left center; opacity: .65;
+}
+.rib { stroke: #E1ECE2; stroke-width: 2; }
+.leaf { fill: #7CA8B0; fill-opacity: var(--sap); stroke-linejoin: round; }
+.flower { fill: #E1ECE2; }
+[data-skin="herbarium"] .figure, [data-skin="herbarium"] .flip-date { text-shadow: 0 0 1vh #123D64; }
+
+/* ---------- Canter · Muybridge ---------- */
+#stage[data-skin="canter"] {
+  --page: #DED5BF; --digit: #25231F; --cap: #694d41; --face-y: 28%; --date-y: 89%;
+  --type: 'Times New Roman', serif;
+}
+.film {
+  position: absolute; left: 10%; right: 10%; top: 52%; bottom: 15%;
+  border: .16vh solid #25231f9c; overflow: hidden; opacity: .89;
+  background: repeating-linear-gradient(90deg, #25231f20 0, #25231f20 1px, transparent 1px, transparent 5%),
+    repeating-linear-gradient(#25231f19 0, #25231f19 1px, transparent 1px, transparent 20%);
+}
+.horse { position: absolute; width: 28%; height: 100%; color: #39352e; }
+.rear { transform-origin: 84px 79px; }
+.front { transform-origin: 177px 82px; }
+.neck { transform-origin: 181px 71px; }
+.shutter {
+  position: absolute; left: 30%; width: 40%; height: 100%; transform: translateX(-180%);
+  background: repeating-linear-gradient(90deg, #ded5bf60 0, #ded5bf60 .5vh, #25231f52 .5vh, #25231f52 .63vh);
+}
+.registration {
+  position: absolute; top: 0; left: 49.9%; width: .2%; height: 6%;
+  background: #94503B; opacity: .32;
 }

@@ -1,53 +1,18 @@
-// Hora — ambient clock for Samsung TV.
-//
-// Two axes: CLOCKS (how time is shown) and SKINS (palette + mood per clock).
-//
-//   Clock engines:
-//     flip  (noir, solari)  — split-flap cards, WAAPI rotateX. Solari staggers
-//                             the flips left-to-right like a departures board.
-//     tube  (ember)         — nixie tubes; the new digit STRIKES (glow ramp
-//                             with a two-step flicker).
-//     reel  (roll)          — odometer; an 11-cell strip rolls forward and
-//                             snaps back through the wrap.
-//     sky   (astral ·*)     — the screen becomes the sky of this hour: six
-//                             stacked gradient layers crossfade through the
-//                             real solar phases, stars fade in between civil
-//                             and astronomical twilight, numerals float above
-//                             a hairline horizon.
-//     sea   (tide ·*)       — numerals float on a sea whose water level IS the
-//                             day (rises sunrise→sunset, recedes at night);
-//                             two sine-wave layers drift endlessly.
-//
-//   The sky and sea clocks share one solar module: sunrise-sunset.org (free,
-//   key-less) fetched once a day and cached in localStorage, with a hardcoded
-//   Paris seasonal table as the offline fallback.
-//
-//   Settings (localStorage 'hora.v4'): 12/24h, seconds, date, skin, auto-rotate
-//   (cycles every 10 minutes). The picker cycles Roll → Noir → Solari → Ember
-//   → the six nature skins → Random (a random skin each launch).
-//
-//   Remote keys: any key opens the overlay; inside it ↑↓ move, ←→ changes the
-//   skin row or toggles the others, OK acts on the selected row, BACK closes.
-//   prefers-reduced-motion swaps animations for instant sets.
-//
-//   Platform floor: the TV webview is Chromium M76 — no flex gap, no inset
-//   shorthand, no place-items, no @property. Transform/opacity/WAAPI/grid-gap/
-//   margins/steps() only.
-
+// Hora — Samsung TV, Chromium M76. Only the selected engine owns a scene.
 'use strict';
 
 (function () {
   var REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var STORE_KEY = 'hora.v4';
-  var SKINS = ['roll', 'noir', 'solari', 'ember',
-    'astral-nocturne', 'astral-afterglow', 'astral-moonrise',
-    'tide-abyss', 'tide-lagoon', 'tide-sumisea'];
-  var SKIN_ORDER = SKINS.concat(['random']);
+  var SKIN_ORDER = [
+    'roll', 'noir', 'cloister', 'carry', 'porter', 'rime', 'resonance',
+    'loom', 'passage', 'ferrum', 'herbarium', 'canter', 'random'
+  ];
+  var SKINS = SKIN_ORDER.slice(0, -1);
   var NAMES = {
-    'roll': 'Roll', 'noir': 'Noir', 'solari': 'Solari', 'ember': 'Ember',
-    'astral-nocturne': 'Astral · Nocturne', 'astral-afterglow': 'Astral · Afterglow',
-    'astral-moonrise': 'Astral · Moonrise',
-    'tide-abyss': 'Tide · Abyss', 'tide-lagoon': 'Tide · Lagoon', 'tide-sumisea': 'Tide · Sumi Sea'
+    roll: 'Roll', noir: 'Noir', cloister: 'Cloister', carry: 'Carry',
+    porter: 'Porter', rime: 'Rime', resonance: 'Resonance', loom: 'Loom',
+    passage: 'Passage', ferrum: 'Ferrum', herbarium: 'Herbarium', canter: 'Canter'
   };
   var AUTO_PERIOD_MS = 10 * 60 * 1000;
 
@@ -127,6 +92,9 @@
       astroEnd: apiToMinutes(results.astronomical_twilight_end)
     };
     for (var k in s) { if (s[k] === null) return null; }
+    s.noon = apiToMinutes(results.solar_noon);
+    // Paris summer twilight may extend past midnight.
+    if (s.astroEnd < s.sunset) s.astroEnd += 1440;
     return s;
   }
 
@@ -148,14 +116,16 @@
     solar = fallbackSolar(now);
     solarDay = dayKey(now);
     if (window.fetch) {
-      window.fetch('https://sunrise-sunset.org/api?lat=' + SOLAR_LAT + '&lng=' + SOLAR_LNG)
+      window.fetch('https://api.sunrise-sunset.org/json?lat=' + SOLAR_LAT + '&lng=' + SOLAR_LNG +
+        '&tzid=Europe%2FParis&date=' + now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate()))
         .then(function (r) { return r.json(); })
         .then(function (j) {
           var s = solarFromApi(j.results);
           if (!s) return;
+          if (solarDay !== dayKey(now)) return;
           solar = s;
           try { window.localStorage.setItem(key, JSON.stringify(s)); } catch (e) { /* full */ }
-          applyNatureState(true);
+          if (!document.hidden && active.solar) renderClock(true);
         })
         .catch(function () { /* offline: the fallback table stands */ });
     }
@@ -168,15 +138,11 @@
     if (min >= s.civilEnd && min < s.nauticalEnd) return 'civil';
     if (min >= s.nauticalEnd && min < s.astroEnd) return 'nautical';
     if (min >= s.astroEnd || min < s.astroBegin) return 'night';
-    if (min < s.civilBegin) return 'astral';
+    if (min < s.civilBegin) return 'predawn';
     return 'golden';
   }
 
-  function starsOn(s, min) {
-    return min >= s.civilEnd || min < s.civilBegin;
-  }
-
-  // Water level as a fraction of the stage: low at night, high at sunset.
+  // Shared solar ramp, from .08 at sunrise to .46 at sunset.
   function tideLevel(s, min) {
     var LO = 0.08, HI = 0.46;
     if (min >= s.sunrise && min <= s.sunset) {
@@ -200,27 +166,11 @@
   sceneBg.id = 'scene-bg';
   stage.insertBefore(sceneBg, row.parentNode);
 
-  var cards = [];          // flip/tube/reel entries
-  var bareNums = [];       // sky/sea digit spans
-  var apmEl = null;
-  var secondWrap = null;
-  var currentSkin = 'roll';
-  var currentEngine = 'flip';
-  var lastPhase = '';
-  var skyLayers = null;
-  var starsEl = null;
-  var moonEl = null;
-  var waterEl = null;
+  var currentSkin, active, apmEl, secondWrap;
+  var cards = [];
+  var tickTimer, lastTick;
 
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
-
-  function engineOf(skin) {
-    if (skin.indexOf('astral') === 0) return 'sky';
-    if (skin.indexOf('tide') === 0) return 'sea';
-    if (skin === 'roll') return 'reel';
-    if (skin === 'ember') return 'tube';
-    return 'flip';
-  }
 
   function makeColon() {
     var colon = document.createElement('div');
@@ -254,134 +204,9 @@
     return card;
   }
 
-  function makeBareNum(cls) {
-    var span = document.createElement('span');
-    span.className = 'bare-num' + (cls ? ' ' + cls : '');
-    span.textContent = '0';
-    span.dataset.val = '0';
-    return span;
-  }
+  /* ---------------- Roll and Noir ---------------- */
 
-  function waveDataUri(color, stroke) {
-    var path = stroke
-      ? "<path d='M0 22 Q 75 4 150 22 T 300 22 T 450 22 T 600 22' fill='none' stroke='" + color + "' stroke-width='3'/>"
-      : "<path d='M0 22 Q 75 4 150 22 T 300 22 T 450 22 T 600 22 V 44 H 0 Z' fill='" + color + "'/>";
-    return "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='44' viewBox='0 0 600 44'%3E" +
-      path.replace(/#/g, '%23') + "%3C/svg%3E\")";
-  }
-
-  function buildSky(skin) {
-    var layers = document.createElement('div');
-    layers.className = 'sky-layers';
-    var phases = ['day', 'golden', 'civil', 'nautical', 'astral', 'night'];
-    skyLayers = {};
-    for (var i = 0; i < phases.length; i++) {
-      var layer = document.createElement('div');
-      layer.className = 'sky-layer';
-      layer.dataset.phase = phases[i];
-      layers.appendChild(layer);
-      skyLayers[phases[i]] = layer;
-    }
-    sceneBg.appendChild(layers);
-
-    starsEl = document.createElement('div');
-    starsEl.className = 'stars';
-    for (var j = 0; j < 30; j++) {
-      var star = document.createElement('i');
-      star.style.left = (2 + Math.random() * 96) + '%';
-      star.style.top = (2 + Math.random() * 62) + '%';
-      var size = (1 + Math.random() * 1.6).toFixed(1);
-      star.style.width = size + 'px';
-      star.style.height = size + 'px';
-      star.style.animationDuration = (5 + Math.random() * 4).toFixed(1) + 's';
-      star.style.animationDelay = (-Math.random() * 8).toFixed(1) + 's';
-      starsEl.appendChild(star);
-    }
-    sceneBg.appendChild(starsEl);
-
-    var horizon = document.createElement('div');
-    horizon.className = 'horizon';
-    sceneBg.appendChild(horizon);
-
-    if (skin === 'astral-moonrise') {
-      moonEl = document.createElement('div');
-      moonEl.className = 'moon';
-      sceneBg.appendChild(moonEl);
-    }
-  }
-
-  function buildSea(skin) {
-    var css = window.getComputedStyle(stage);
-    var wave1 = css.getPropertyValue('--wave-1').trim() || '#0a2233';
-    var wave2 = css.getPropertyValue('--wave-2').trim() || wave1;
-    var stroke = skin === 'tide-sumisea';
-
-    waterEl = document.createElement('div');
-    waterEl.className = 'water';
-
-    var w1 = document.createElement('div');
-    w1.className = 'wave slow';
-    w1.style.backgroundImage = waveDataUri(wave1, stroke);
-    waterEl.appendChild(w1);
-
-    var w2 = document.createElement('div');
-    w2.className = 'wave fast';
-    w2.style.backgroundImage = waveDataUri(wave2, stroke);
-    waterEl.appendChild(w2);
-
-    sceneBg.appendChild(waterEl);
-  }
-
-  function buildClock(skin) {
-    currentSkin = skin;
-    currentEngine = engineOf(skin);
-    stage.dataset.skin = skin;
-    cards = [];
-    bareNums = [];
-    skyLayers = null; starsEl = null; moonEl = null; waterEl = null;
-    lastPhase = '';
-    row.innerHTML = '';
-    sceneBg.innerHTML = '';
-
-    if (currentEngine === 'sky' || currentEngine === 'sea') {
-      if (currentEngine === 'sky') buildSky(skin); else buildSea(skin);
-      stage.classList.add('bare-mode');
-      dateEl.classList.add('date-floating');
-      stage.appendChild(dateEl);
-    } else {
-      stage.classList.remove('bare-mode');
-      dateEl.classList.remove('date-floating');
-      // Restore the date to its home in the stack, right after the clock row.
-      row.parentNode.insertBefore(dateEl, row.nextSibling);
-    }
-
-    if (currentEngine === 'sky' || currentEngine === 'sea') {
-      // Bare numerals float over the scene; seconds are smaller spans.
-      var h1 = makeBareNum(), h2 = makeBareNum();
-      row.appendChild(h1); row.appendChild(h2);
-      row.appendChild(makeColon());
-      var m1 = makeBareNum(), m2 = makeBareNum();
-      row.appendChild(m1); row.appendChild(m2);
-      bareNums = [
-        { el: h1, index: 0 }, { el: h2, index: 1 },
-        { el: m1, index: 2 }, { el: m2, index: 3 }
-      ];
-      secondWrap = document.createElement('div');
-      secondWrap.className = 'flip-seconds-wrap bare-seconds';
-      var s1 = makeBareNum('bare-seconds-num'), s2 = makeBareNum('bare-seconds-num');
-      secondWrap.appendChild(s1); secondWrap.appendChild(s2);
-      secondWrap.style.display = settings.secs ? 'flex' : 'none';
-      row.appendChild(secondWrap);
-      bareNums.push({ el: s1, index: 4 }, { el: s2, index: 5 });
-      apmEl = document.createElement('div');
-      apmEl.className = 'apm';
-      row.appendChild(apmEl);
-      return;
-    }
-
-    var engine = currentEngine;
-    var make = engine === 'reel' ? makeReelCard : makeFlipCard;
-
+  function buildCards(engine, make, change) {
     var main = [];
     for (var i = 0; i < 4; i++) {
       var card = make('');
@@ -406,11 +231,19 @@
     row.appendChild(apmEl);
 
     cards = main.concat(secs);
+    return {
+      render: function (state) {
+        var time = state.time + pad2(state.now.getSeconds());
+        cards.forEach(function (entry) {
+          var digit = +time[entry.index];
+          if (!state.animate) setCardInstant(entry, digit);
+          else change(entry, digit, entry.index >= 4);
+        });
+      }
+    };
   }
 
-  /* ---------------- engines ---------------- */
-
-  function flipTo(entry, digit, delay) {
+  function flipTo(entry, digit) {
     var card = entry.el;
     var next = String(digit);
     if (card.dataset.val === next) return;
@@ -420,7 +253,6 @@
     card.dataset.val = next;
     topNum.textContent = next;
     if (REDUCED) { botNum.textContent = next; return; }
-    var d = delay || 0;
     var flapA = document.createElement('div');
     flapA.className = 'half top flap-a';
     flapA.innerHTML = '<span class="num">' + old + '</span>';
@@ -431,39 +263,17 @@
     card.appendChild(flapB);
     flapA.animate(
       [{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(-90deg)' }],
-      { duration: 200, delay: d, easing: 'cubic-bezier(.36,.07,.19,.97)', fill: 'forwards' }
+      { duration: 200, easing: 'cubic-bezier(.36,.07,.19,.97)', fill: 'forwards' }
     );
     var fall = flapB.animate(
       [{ transform: 'rotateX(90deg)' }, { transform: 'rotateX(0deg)' }],
-      { duration: 200, delay: d + 200, easing: 'cubic-bezier(.36,.07,.19,.97)', fill: 'forwards' }
+      { duration: 200, delay: 200, easing: 'cubic-bezier(.36,.07,.19,.97)', fill: 'forwards' }
     );
     fall.onfinish = function () {
       botNum.textContent = next;
       if (flapA.parentNode) flapA.remove();
       if (flapB.parentNode) flapB.remove();
     };
-  }
-
-  function strike(entry, digit, quick) {
-    var card = entry.el;
-    var next = String(digit);
-    if (card.dataset.val === next) return;
-    var nums = card.querySelectorAll('.num');
-    for (var i = 0; i < nums.length; i++) nums[i].textContent = next;
-    card.dataset.val = next;
-    if (REDUCED) return;
-    var target = card.querySelector('.half.top .num');
-    var dur = quick ? 450 : 1800;
-    var frames = quick
-      ? [{ opacity: .35 }, { opacity: .8, offset: .5 }, { opacity: 1 }]
-      : [
-          { opacity: .08, textShadow: 'none' },
-          { opacity: .45, textShadow: '0 0 12px rgba(255,164,92,.5)', offset: .3 },
-          { opacity: .9, textShadow: '0 0 22px rgba(255,164,92,.75)', offset: .5 },
-          { opacity: .5, textShadow: '0 0 8px rgba(255,164,92,.35)', offset: .68 },
-          { opacity: 1, textShadow: '0 0 26px rgba(255,170,100,.85), 0 0 60px rgba(255,120,40,.3)', offset: 1 }
-        ];
-    target.animate(frames, { duration: dur, easing: 'ease-out' });
   }
 
   function cellHeightPx(card) {
@@ -503,13 +313,6 @@
     };
   }
 
-  function setCard(entry, digit, opts) {
-    opts = opts || {};
-    if (entry.engine === 'reel') roll(entry, digit, opts.quick);
-    else if (entry.engine === 'tube') strike(entry, digit, opts.quick);
-    else flipTo(entry, digit, opts.delay);
-  }
-
   function setCardInstant(entry, digit) {
     if (entry.engine === 'reel') {
       entry.el.dataset.pos = String(digit % 10);
@@ -521,97 +324,825 @@
     }
   }
 
-  function setBare(entry, digit) {
-    var next = String(digit);
-    if (entry.el.dataset.val === next) return;
-    entry.el.dataset.val = next;
-    entry.el.textContent = next;
+  /* ---------------- shared scene tools ---------------- */
+
+  function dateSeed(date) {
+    var key = date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate());
+    var hash = 0;
+    for (var i = 0; i < key.length; i++) hash = Math.imul(hash, 31) + key.charCodeAt(i);
+    return hash >>> 0;
   }
 
-  /* ---------------- nature state (sky phases, stars, moon, tide) ---------------- */
-
-  function applyNatureState(instant) {
-    var s = ensureSolar(false);
-    if (!s) return;
-    var now = new Date();
-    var min = now.getHours() * 60 + now.getMinutes();
-
-    if (currentEngine === 'sky' && skyLayers) {
-      var phase = phaseOf(s, min);
-      for (var p in skyLayers) {
-        skyLayers[p].style.opacity = p === phase ? '1' : '0';
-      }
-      if (starsEl) starsEl.classList.toggle('on', starsOn(s, min));
-      if (moonEl) {
-        var nightLen = (1440 - s.sunset) + s.sunrise || 1;
-        var since = min > s.sunset ? min - s.sunset : (1440 - s.sunset) + min;
-        var prog = since / nightLen;
-        var showMoon = phase === 'night' || phase === 'astral' || phase === 'nautical' || phase === 'civil';
-        moonEl.classList.toggle('on', showMoon);
-        if (showMoon) {
-          moonEl.style.top = (62 - 46 * Math.sin(prog * Math.PI)).toFixed(1) + '%';
-          moonEl.style.left = (12 + 70 * prog).toFixed(1) + '%';
-        }
-      }
-      lastPhase = phase;
-    }
-
-    if (currentEngine === 'sea' && waterEl) {
-      var level = tideLevel(s, min);
-      waterEl.style.transform = 'translateY(' + ((1 - level) * 100).toFixed(2) + '%)';
-    }
+  function randomFrom(seed) {
+    return function () {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
   }
 
-  /* ---------------- render ---------------- */
+  function unit(n) { return Math.max(0, Math.min(1, n)); }
 
-  function renderClock(first) {
-    var now = new Date();
-    var h = now.getHours();
-    var m = now.getMinutes();
-    var s = now.getSeconds();
-    var displayHour = h;
-    if (!settings.h24) {
-      apmEl.textContent = h < 12 ? 'AM' : 'PM';
-      displayHour = h % 12 || 12;
-    } else {
-      apmEl.textContent = '';
+  function part(cls, parent, tag) {
+    var el = document.createElement(tag || 'div');
+    el.className = cls;
+    return (parent || sceneBg).appendChild(el);
+  }
+
+  function surface(width, height, cls) {
+    var canvas = part(cls || 'surface', sceneBg, 'canvas');
+    canvas.width = width;
+    canvas.height = height;
+    return canvas.getContext('2d');
+  }
+
+  // Only canvas scenes need frame callbacks. Each painter owns one timer.
+  function painter() {
+    var timer;
+    function stop() { clearInterval(timer); }
+    function run(fps, duration, paint) {
+      stop();
+      var start = performance.now();
+      timer = setInterval(function () {
+        var elapsed = performance.now() - start;
+        if (elapsed >= duration) stop();
+        paint(Math.min(elapsed, duration));
+      }, 1000 / fps);
     }
-    var digits = [pad2(displayHour)[0], pad2(displayHour)[1], pad2(m)[0], pad2(m)[1]];
+    return { run: run, stop: stop };
+  }
 
-    if (bareNums.length) {
-      for (var b = 0; b < bareNums.length; b++) {
-        var entry = bareNums[b];
-        var digit = entry.index >= 4 ? +pad2(s)[entry.index - 4] : +digits[entry.index];
-        setBare(entry, digit);
-      }
-    } else {
-      var solariCascade = currentSkin === 'solari';
-      for (var i = 0; i < cards.length; i++) {
-        var cardEntry = cards[i];
-        var isSecond = cardEntry.index >= 4;
-        var cardDigit = isSecond ? +pad2(s)[cardEntry.index - 4] : +digits[cardEntry.index];
-        if (first) { setCardInstant(cardEntry, cardDigit); continue; }
-        if (isSecond) setCard(cardEntry, cardDigit, { quick: true });
-        else setCard(cardEntry, cardDigit, { delay: solariCascade ? cardEntry.index * 70 : 0 });
-      }
+  function play(el, frames, duration, delay, easing) {
+    return el.animate(frames, {
+      duration: duration, delay: delay || 0, easing: easing || 'ease-in-out', fill: 'backwards'
+    });
+  }
+
+  function move(el, target, ms) {
+    var from = el.style.transform;
+    el.style.transform = target;
+    if (ms && from && from !== target) play(el, [{ transform: from }, { transform: target }], ms);
+  }
+
+  // Shared 240×360 outlines for the hotel, snow ledges and magnetic contours.
+  var outlines = [
+    'M8 115C8 -38 232 -38 232 115V245C232 398 8 398 8 245ZM74 113V247C74 318 166 318 166 247V113C166 42 74 42 74 113Z',
+    'M24 70L112 5H166V295H222V355H26V295H98V92L24 144Z',
+    'M8 112C8 -39 230 -36 230 105C230 170 187 198 88 294H234V355H8V302L131 174C209 94 134 34 91 73Q74 86 74 112Z',
+    'M9 101C12 -35 224 -34 224 99Q224 150 178 174C267 204 248 360 120 360Q10 360 4 249H70C76 327 168 310 168 253Q168 204 93 206V149Q157 149 157 105C157 49 81 43 75 101Z',
+    'M133 5H202V226H239V285H202V355H136V285H2V226ZM136 105L66 226H136Z',
+    'M24 5H220V66H82L78 132C160 89 234 147 234 238C234 394 19 400 7 253H73C83 328 167 313 167 237C167 177 107 159 77 203L14 197Z',
+    'M225 93H160C145 36 68 45 74 148C136 95 234 135 234 239C234 403 6 400 6 234V136C6 -36 208 -36 225 93ZM74 239C74 324 167 324 167 239C167 159 74 159 74 239Z',
+    'M5 5H235V61L111 355H39L161 68H5Z',
+    'M56 172C-24 115 18 0 120 0C222 0 264 115 184 172C279 224 238 360 120 360C2 360 -39 224 56 172ZM78 105C78 163 162 163 162 105C162 42 78 42 78 105ZM69 249C69 320 171 320 171 249C171 181 69 181 69 249Z',
+    'M15 267H80C95 324 172 315 166 212C104 265 6 225 6 121C6 -43 234 -40 234 126V224C234 396 32 396 15 267ZM166 121C166 36 73 36 73 121C73 201 166 201 166 121Z'
+  ];
+
+  function glyph(n) {
+    return '<svg viewBox="0 0 240 360"><path fill="currentColor" fill-rule="evenodd" d="' + outlines[n] + '"/></svg>';
+  }
+
+  function scene(build, drawDigit) {
+    var digits = [];
+    for (var i = 0; i < 4; i++) {
+      if (i === 2) part('points', row).innerHTML = '<i></i><i></i>';
+      var slot = part('slot', row);
+      digits.push(part('figure', slot));
     }
+    apmEl = part('apm', row);
+    var world = build(digits);
+    var previous = '';
+    function render(state) {
+      state.changed = [];
+      digits.forEach(function (el, i) {
+        var n = state.time[i];
+        if (n === previous[i]) return;
+        var old = state.animate && el.cloneNode(true);
+        el.innerHTML = drawDigit ? drawDigit(n, i) : n;
+        if (!old) return;
+        state.changed.push(i);
+        old.classList.add('outgoing');
+        el.parentNode.appendChild(old);
+        var fade = play(old, [{ opacity: 1 }, { opacity: 0 }], 390);
+        fade.onfinish = function () { old.remove(); };
+        var enter = world.enter || [{ opacity: 0 }, { opacity: 1 }];
+        play(el, enter, 490);
+      });
+      previous = state.time;
+      world.render(state);
+    }
+    return { render: render, stop: world.stop, solar: world.solar };
+  }
 
-    if (secondWrap) secondWrap.style.display = settings.secs ? 'flex' : 'none';
-    dateEl.hidden = !settings.date;
-    if (settings.date) {
-      dateEl.textContent = now.toLocaleDateString(undefined, {
-        weekday: 'long', day: 'numeric', month: 'long'
+  /* ---------------- Cloister · Travertine ---------------- */
+
+  function buildCloister() {
+    part('stone');
+    var glow = part('uplight');
+    var lamp = part('floor-lamp', glow);
+    var beam = part('sunshaft');
+    var upper = part('slit upper');
+    var lower = part('slit lower');
+    return { solar: true, render: function (s) {
+      var sun = s.solar;
+      var t = s.minute + s.second / 60;
+      var noon = sun.noon || Math.round((sun.sunrise + sun.sunset) / 2);
+      var x = (t - noon) / (t < noon ? noon - sun.sunrise : sun.sunset - noon);
+      x = Math.max(-1.3, Math.min(1.3, x));
+      var light = unit(Math.min((t - sun.civilBegin) / (sun.sunrise - sun.civilBegin),
+        (sun.civilEnd - t) / (sun.civilEnd - sun.sunset)));
+      var ms = light && s.animate && (s.live ? 990 : 8000);
+      if (s.live && s.animate && light < 1) {
+        play(lamp, [{ opacity: .4 }, { opacity: .68 }, { opacity: .4 }], 980);
+      }
+      glow.style.opacity = 1 - light;
+      beam.style.opacity = light;
+      upper.style.opacity = lower.style.opacity = light * unit(1 - Math.abs(x) * 2);
+      move(beam, 'translateX(' + x * 61 + '%)', ms);
+      move(upper, 'translateX(' + x * 55 + 'vw)', ms);
+      move(lower, 'translateX(' + x * 33 + 'vw)', ms);
+      if (s.fresh) {
+        row.style.setProperty('--cast-x', -x * light * 2.8 + 'vh');
+        row.style.setProperty('--cast-y', (light * 2.2 - .95) + 'vh');
+      }
+    }};
+  }
+
+  /* ---------------- Carry · Bauhaus ---------------- */
+
+  function buildCarry() {
+    var rails = [part('balance'), part('balance large')];
+    var gate = part('aperture');
+    function load(rail, count, limit, tip, angle, animate, delay) {
+      rail.innerHTML = '';
+      rail.style.transform = 'rotate(' + angle + 'deg)';
+      for (var i = 0; i < (tip ? limit : count); i++) {
+        var ball = part('sphere', rail);
+        ball.style.right = (i * 3.2) + 'vw';
+        if (i !== (tip ? limit : count) - 1) continue;
+        ball.classList.add('newest');
+        if (animate) play(ball, [
+          { transform: 'translateX(' + (i * 3.2 - 54) + 'vw)', opacity: 0 },
+          { opacity: 1, offset: .1 },
+          { transform: 'translateX(0)', offset: .79 },
+          { transform: 'translateX(-.55vw)', offset: .9 },
+          { transform: 'translateX(0)' }
+        ], delay ? 680 : tip ? 960 : 1820, delay, 'cubic-bezier(.42,0,.76,1)');
+      }
+      if (!tip) return;
+      var spill = delay + (delay ? 680 : 960);
+      play(rail, [{ transform: 'rotate(4deg)' }, { transform: 'rotate(10deg)' },
+        { transform: rail.style.transform }], 780, spill);
+      Array.from(rail.children).forEach(function (ball, i) {
+        // No backwards fill here: the arriving ball is still rolling.
+        var fall = ball.animate([{ opacity: 1, transform: 'translateY(0)' },
+          { opacity: 0, transform: 'translateY(5vh)' }],
+          { duration: 360, delay: spill + 150 + 18 * i, easing: 'ease-in', fill: 'forwards' });
+        fall.onfinish = function () { ball.remove(); };
       });
     }
-    applyNatureState(first);
+    return { render: function (s) {
+      var m = s.minute % 60;
+      var exchange = s.animate && m % 10 === 0;
+      var angle = s.minute === 0 ? 0 : 4;
+      if (s.fresh) {
+        load(rails[0], m % 10, 10, exchange, angle, s.animate, 0);
+        load(rails[1], Math.floor(m / 10), 6, exchange && !m, angle, exchange, 1520);
+      }
+      if (s.live && s.animate) play(gate, [{ opacity: .48 }, { opacity: 1 }, { opacity: .48 }], 950);
+    }};
+  }
+
+  /* ---------------- Porter · Hotel ---------------- */
+
+  function hotel(n, i) {
+    var id = 'windows' + i + '-' + n;
+    return '<svg viewBox="0 0 240 360"><defs><pattern id="' + id + '" patternUnits="userSpaceOnUse" width="36" height="48">' +
+      '<rect width="36" height="48" fill="#C6B89C"/><path stroke="#b09f82" d="M0 22H36M0 46H36"/>' +
+      '<path fill="#756950" d="M6 6h5v9H6zM24 30h5v9h-5z"/>' +
+      '<path fill="#FFD78A" d="M24 6h5v9h-5zM6 30h5v9H6z"/></pattern></defs>' +
+      '<path fill="url(#' + id + ')" fill-rule="evenodd" d="' + outlines[n] + '"/></svg>';
+  }
+
+  function buildPorter() {
+    var hall = part('hall');
+    var guest = part('guest', hall);
+    var lift = part('lift', row);
+    var suite = part('suite', hall);
+    var passenger = part('guest', lift);
+    passenger.hidden = true;
+    return {
+      enter: [{ opacity: 0 }, { opacity: .09, offset: .32 }, { opacity: 1 }],
+      render: function (s) {
+        var wake = (s.now.getDay() === 0 ? 545 : 415) + s.dailySeed % 16;
+        var since = s.minute - wake;
+        var awake = since >= 0 && s.minute < 1370;
+        var period = 7 + s.dailySeed % 7;
+        var trip = Math.floor((since - 30) / period);
+        var stairs = (trip + s.dailySeed) % 3 === 0;
+        var east = trip % 2 === 0;
+        var x = since < 30 ? 18 : (east ? 79 : 18);
+        var walking = awake && since >= 30 && (since - 30) % period === 0;
+        var atOne = s.time.indexOf('1');
+        lift.hidden = atOne === -1;
+        guest.hidden = !awake;
+        suite.classList.toggle('breakfast', awake && since < 30);
+        suite.style.opacity = awake ? 1 : .24;
+        if (s.fresh) {
+          guest.style.left = x + '%';
+          guest.classList.toggle('seated', since < 30);
+          if (atOne >= 0) lift.style.left = [11.25, 32.68, 68.4, 89.82][atOne] + '%';
+          var floor = east ? 'translateY(25vh)' : 'translateY(0)';
+          move(lift, floor, walking && !stairs && s.animate && 12000);
+          passenger.hidden = true;
+          if (walking && s.animate) {
+            var start = east ? -42.7 : 42.7;
+            var board = !stairs && atOne >= 0;
+            if (board) {
+              passenger.hidden = false;
+              play(passenger, [{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 1, offset: .9 },
+                { opacity: 0 }], 12000).onfinish = function () { passenger.hidden = true; };
+            }
+            play(guest, [
+              { transform: 'translateX(' + start + 'vw)', opacity: board ? 0 : 1 },
+              { transform: 'translateX(' + start / 2 + 'vw)', offset: .4, opacity: board ? 0 : 1 },
+              { transform: 'translateX(' + start / 2 + 'vw)', offset: .6, opacity: 1 },
+              { transform: 'translate(0,' + (stairs ? -1.5 : 0) + 'vh)', offset: .92 },
+              { transform: 'translate(0,0)' }
+            ], 21800, 0, 'steps(72)');
+          }
+        }
+        if (s.live && s.animate) {
+          var power = awake ? 1 : .24;
+          play(suite, [{ opacity: power }, { opacity: power * .76 }, { opacity: power }], 980);
+        }
+      }
+    };
+  }
+
+  /* ---------------- Rime · Hokkaido ---------------- */
+
+  var snowTiles = [];
+  function snowTile(depth) {
+    if (snowTiles[depth]) return snowTiles[depth];
+    var random = randomFrom(278 + depth);
+    var ctx = surface(640, 180, 'flakes');
+    ctx.fillStyle = '#fff';
+    for (var i = 0; i < (depth ? 26 : 68); i++) {
+      ctx.globalAlpha = .17 + random() * .52;
+      ctx.beginPath();
+      ctx.arc(random() * 640, random() * 180, .4 + depth * .6 + random() * .6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    snowTiles[depth] = 'url(' + ctx.canvas.toDataURL() + ')';
+    ctx.canvas.remove();
+    return snowTiles[depth];
+  }
+
+  function buildRime(digits) {
+    // Two tiled depth planes, painted once. Only the collapsing caps need a painter.
+    var planes = [21, 13].map(function (period, depth) {
+      var layer = part('snowfall');
+      layer.style.backgroundImage = snowTile(depth);
+      return { layer: layer, period: period * 1000 };
+    });
+    var caps = digits.map(function (el) { return part('cap', el.parentNode); });
+    var burst = painter();
+    var ctx = surface(960, 540, 'drift');
+    row.appendChild(ctx.canvas);
+    var accumulation = [0, 0, 0, 0];
+    function thickness(minutes) { return Math.log(1 + minutes) * .56; }
+    function release(changed, seed) {
+      var rand = randomFrom(seed);
+      var snow = [];
+      changed.forEach(function (i) {
+        var rect = caps[i].getBoundingClientRect();
+        // At minute resolution include the final minute on the outgoing ledge.
+        var deposit = thickness(accumulation[i] + (settings.secs ? 0 : 1));
+        var count = Math.ceil(8 + deposit * deposit * 15);
+        for (var k = 0; k < count; k++) {
+          snow.push({
+            x: (rect.left + rect.width * rand()) * 960 / innerWidth,
+            y: (rect.top + rect.height * rand()) * 540 / innerHeight,
+            wind: rand() * 140 - 70, speed: 160 + rand() * 350, r: 1 + rand() * 3
+          });
+        }
+      });
+      ctx.fillStyle = '#fff';
+      burst.run(20, 4300, function (ms) {
+        ctx.clearRect(0, 0, 960, 540);
+        if (ms === 4300) return;
+        var t = ms / 4300;
+        ctx.globalAlpha = 1 - t;
+        ctx.beginPath();
+        snow.forEach(function (p) {
+          var x = p.x + p.wind * t, y = p.y + p.speed * Math.pow(t, 1.65);
+          ctx.moveTo(x + p.r, y);
+          ctx.arc(x, y, p.r, 0, Math.PI * 2);
+        });
+        ctx.fill();
+      });
+    }
+    function stopSnow() {
+      burst.stop();
+      planes.forEach(function (p) { if (p.animation) p.animation.cancel(); });
+    }
+    return { stop: stopSnow, render: function (s) {
+      if (s.live && !s.animate) {
+        planes.forEach(function (p) {
+          p.animation = p.layer.animate([{ transform: 'translateY(-33.333333%)' }, { transform: 'translateY(0)' }],
+            { duration: p.period, delay: -(s.now.getTime() % p.period), iterations: Infinity });
+        });
+      }
+      if (s.changed.length) release(s.changed, s.dailySeed + s.minute);
+      var h = s.now.getHours();
+      // In twelve-hour mode the leading 1 lasts from ten through twelve.
+      var age = settings.h24 ? h % 10 : ((h % 12) + 2) % 12;
+      if (!settings.h24 && age >= 3) age -= 3;
+      var m = s.minute % 60;
+      var ages = [age * 60 + m, m, m % 10, 0];
+      caps.forEach(function (cap, i) {
+        var n = s.time[i];
+        accumulation[i] = ages[i] + s.second / 60;
+        cap.style.height = thickness(accumulation[i]) + 'vh';
+        cap.style.width = ('457'.indexOf(n) >= 0 ? (n === '4' ? 28 : 77) : n === '1' ? 24 : 47) + '%';
+        cap.style.left = ('14'.indexOf(n) >= 0 ? (n === '4' ? 54 : 43) : (100 - parseFloat(cap.style.width)) / 2) + '%';
+        cap.classList.toggle('shelf', '0689'.indexOf(n) >= 0);
+        cap.style.setProperty('--shelf', n === '9' ? '17vh' : '29vh');
+      });
+    }};
+  }
+
+  /* ---------------- Resonance · Aurum ---------------- */
+
+  function buildResonance() {
+    var ctx = surface(1280, 720);
+    var painterDust = painter();
+    var glint = part('glint');
+    var last;
+    // Keep every grain in its own small cell. Project toward a nearby nodal
+    // curve of a pair of standing waves and brighten the grains near nodes.
+    function pattern(s) {
+      var hour = s.now.getHours(), m = s.minute % 60;
+      var repeated = /^(.)\1{3}$/.test(s.time);
+      var a = .022 + (hour % 6) * .004 + m * .00012;
+      var b = .041 + Math.floor(hour / 6) * .005 + m * .00016;
+      var k = repeated ? 1 : .64 + .32 * Math.sin(m * .31);
+      var grains = [];
+      var rand = randomFrom(18);
+      for (var y = 3; y < 360; y += 6) {
+        for (var x = 3; x < 640; x += 6) {
+          var u = x + rand() * 5, v = y + rand() * 5;
+          if (repeated) { u = x; v = y; }
+          var ax = Math.cos(a * u), ay = Math.cos(a * v);
+          var bx = Math.cos(b * u), by = Math.cos(b * v);
+          var f = ax * by - k * bx * ay;
+          var dx = -a * Math.sin(a * u) * by + k * b * Math.sin(b * u) * ay;
+          var dy = -b * ax * Math.sin(b * v) + k * a * bx * Math.sin(a * v);
+          var push = f / (.001 + dx * dx + dy * dy);
+          grains.push([u - dx * push, v - dy * push, .35 + 1.65 / (1 + f * f * 9)]);
+        }
+      }
+      return grains;
+    }
+    function paint(next, t) {
+      ctx.clearRect(0, 0, 1280, 720);
+      var shake = Math.sin(t * Math.PI);
+      ctx.fillStyle = shake > .5 ? '#dba961' : '#B78A42';
+      next.forEach(function (p, i) {
+        var from = last[i];
+        var x = from[0] * (1 - t) + p[0] * t + shake * 6 * Math.sin(i);
+        var y = from[1] * (1 - t) + p[1] * t + shake * 6 * Math.cos(i);
+        var r = from[2] * (1 - t) + p[2] * t;
+        ctx.fillRect(640 + x, 360 + y, r, r);
+        ctx.fillRect(640 - x - r, 360 + y, r, r);
+        ctx.fillRect(640 + x, 360 - y - r, r, r);
+        ctx.fillRect(640 - x - r, 360 - y - r, r, r);
+      });
+    }
+    return { stop: painterDust.stop, render: function (s) {
+      if (s.live && s.animate) play(glint, [{ opacity: 0 }, { opacity: .6 }, { opacity: 0 }], 960);
+      if (!s.fresh) return;
+      var next = pattern(s);
+      if (!s.animate) {
+        last = next;
+        paint(next, 1);
+      } else {
+        painterDust.run(12, 5200, function (ms) {
+          paint(next, ms / 5200);
+          if (ms === 5200) last = next;
+        });
+      }
+    }};
+  }
+
+  /* ---------------- Loom · Kyoto ---------------- */
+
+  function buildLoom() {
+    var cloth = surface(960, 1440);
+    var shuttle = part('shuttle');
+    var selvedge = part('selvedge');
+    function thread(s, y) {
+      var phase = phaseOf(s.solar, y);
+      var day = phase === 'day', twilight = phase === 'golden' || phase === 'civil' || phase === 'predawn';
+      var repeat = day ? 8 : twilight ? 5 : 12;
+      var band = Math.floor(y / 60);
+      cloth.fillStyle = day ? '#DDD4BC' : twilight ? '#ba8063' : '#87929d';
+      cloth.globalAlpha = day ? .11 : .07;
+      cloth.fillRect(0, y, 960, 1);
+      cloth.globalAlpha = twilight ? .53 : .27;
+      for (var x = 0; x < 960; x += repeat) {
+        var offset = (y + Math.floor(x / 60) + band) % repeat;
+        if ((band + Math.floor(x / 60)) % 2) offset = repeat - offset;
+        cloth.fillRect(x + offset, y, day ? 4 : 2, 1);
+      }
+    }
+    return {
+      solar: true,
+      enter: [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }],
+      render: function (s) {
+        if (s.fresh) {
+          if (!s.animate || !s.minute) {
+            if (s.animate) {
+              var old = surface(960, 1440);
+              old.drawImage(cloth.canvas, 0, 0);
+              play(old.canvas, [{ opacity: 1 }, { opacity: 0 }], 8000).onfinish = function () { old.canvas.remove(); };
+            }
+            cloth.clearRect(0, 0, 960, 1440);
+            for (var y = 0; y < s.minute; y++) thread(s, y);
+          }
+          thread(s, s.minute);
+          shuttle.style.top = (s.minute / 14.4) + '%';
+          selvedge.style.top = s.now.getHours() * 100 / 24 + '%';
+          if (s.animate) {
+            play(shuttle, [{ transform: 'translateX(-100%)' }, { transform: 'translateX(0)' }], 2240);
+            play(cloth.canvas, [{ transform: 'translateY(-2px)' }, { transform: 'translateY(0)' }], 520, 2080);
+          }
+        }
+        if (s.live && s.animate) play(selvedge, [{ opacity: .6 }, { opacity: 1 }, { opacity: .6 }], 980);
+      }
+    };
+  }
+
+  /* ---------------- Passage · Monolith ---------------- */
+
+  function buildPassage() {
+    part('perspective');
+    var bays = [];
+    for (var i = 0; i < 6; i++) bays.push(part('bay'));
+    function frame(z) {
+      return {
+        transform: 'scale(' + (3.4 * Math.pow(.63, z)) + ')',
+        opacity: .55 * unit(z) * unit(6 - z)
+      };
+    }
+    return { render: function (s) {
+      if (!s.fresh) return;
+      var progress = s.live ? s.second / 60 : 0;
+      bays.forEach(function (bay, i) {
+        // A bay keeps its identity as it advances from the far end to the viewer.
+        var opening = (s.minute + i - 1 + 1440) % 1440;
+        var room = opening / 60;
+        bay.className = 'bay';
+        bay.innerHTML = '';
+        if (opening % 60 === 0) {
+          bay.classList.add('chamber', 'form' + room % 6);
+          bay.dataset.room = room;
+          for (var j = 0; j <= Math.floor(room / 6); j++) part('arch', bay).style.transform = 'scale(' + (.95 - j * .055) + ')';
+        } else bay.removeAttribute('data-room');
+        var start = i + 1;
+        var end = frame(start - 1);
+        Object.assign(bay.style, s.live ? end : frame(start));
+        if (s.live) {
+          var frames = [];
+          for (var step = 0; step <= 8; step++) frames.push(frame(start - step / 8));
+          play(bay, frames, 60000, -progress * 60000, 'linear');
+        } else if (s.animate) {
+          play(bay, [frame(start + 1), frame(start)], 9500, 0, 'linear');
+        }
+      });
+    }};
+  }
+
+  /* ---------------- Ferrum · Magnetite ---------------- */
+
+  function buildFerrum(digits) {
+    var ctx = surface(960, 540);
+    var field = painter();
+    var filings = [];
+    var rand = randomFrom(614);
+    for (var y = 8; y < 540; y += 16) {
+      for (var x = 8; x < 960; x += 16) {
+        if (x > 132 && x < 828 && y > 140 && y < 390) continue;
+        if (x > 290 && x < 670 && y >= 390 && y < 412) continue;
+        filings.push({ x: x + rand() * 9 - 4, y: y + rand() * 9 - 4, bias: 0 });
+      }
+    }
+    function contours() {
+      var samples = [];
+      digits.forEach(function (el) {
+        var path = el.querySelector('path');
+        var rect = el.getBoundingClientRect();
+        var length = path.getTotalLength();
+        for (var n = 0; n < length; n += 24) {
+          var p = path.getPointAtLength(n);
+          samples.push([(rect.left + rect.width * .5) * 960 / innerWidth + (p.x - 120) * .54,
+            (rect.top + rect.height * .5) * 540 / innerHeight + (p.y - 180) * .54]);
+        }
+      });
+      filings.forEach(function (f) {
+        var best = 10000;
+        f.bias = 0;
+        if (Math.abs(f.y - 270) > 200) return;
+        samples.forEach(function (p) {
+          var dx = p[0] - f.x, dy = p[1] - f.y;
+          var d = dx * dx + dy * dy;
+          if (d >= best) return;
+          best = d;
+          f.bias = .85 * (1 - d / 10000);
+          f.angle = Math.atan2(dy, dx);
+        });
+      });
+    }
+    function draw(time) {
+      var phase = time * Math.PI / 180;
+      var a = 480 + Math.sin(phase) * 365, b = 270 + Math.cos(phase * 2) * 178;
+      var c = 480 - Math.sin(phase * 1.5) * 358, d = 270 - Math.cos(phase) * 180;
+      var sec = time % 3600;
+      var focus = unit((sec - 3590) / 8) + unit(1 - sec / 6);
+      var radius = 4.8 + 1.4 * Math.cos(time * Math.PI / 30);
+      ctx.clearRect(0, 0, 960, 540);
+      ctx.beginPath();
+      filings.forEach(function (f) {
+        var u = a - f.x, v = b - f.y, w = c - f.x, z = d - f.y;
+        var ratio = (u * u + v * v + 80) / (w * w + z * z + 80);
+        var angle = Math.atan2(v - z * ratio, u - w * ratio);
+        if (f.bias) {
+          var delta = f.angle - angle;
+          angle += f.bias * (delta - Math.round(delta / Math.PI) * Math.PI);
+        }
+        if (focus) {
+          var target = Math.atan2(270 - f.y, 480 - f.x);
+          angle += focus * Math.atan2(Math.sin(target - angle), Math.cos(target - angle));
+        }
+        var dx = radius * Math.cos(angle), dy = radius * Math.sin(angle);
+        ctx.moveTo(f.x - dx, f.y - dy);
+        ctx.lineTo(f.x + dx, f.y + dy);
+        f.tx = f.x + dx;
+        f.ty = f.y + dy;
+      });
+      ctx.strokeStyle = '#8fa3ad';
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+      ctx.fillStyle = '#E0E2DD';
+      filings.forEach(function (f) { ctx.fillRect(f.tx - .75, f.ty - .75, 1.5, 1.5); });
+    }
+    return { stop: field.stop, render: function (s) {
+      if (!s.fresh) return;
+      contours();
+      var time = s.minute * 60 + (s.live ? s.second : 6);
+      draw(time);
+      if (s.live) field.run(5, (60 - s.second) * 1000, function (ms) { draw(time + ms / 1000); });
+      else if (s.animate) play(ctx.canvas, [{ opacity: .32 }, { opacity: .7 }, { opacity: .54 }], 5000);
+    }};
+  }
+
+  /* ---------------- Herbarium · Cyanotype ---------------- */
+
+  function buildHerbarium(digits) {
+    var garden = part('garden');
+    var seed, stems;
+    var pen = part('pen');
+    // These stems sit behind the solid glyphs, showing only in their counters.
+    var tendrils = digits.map(function (digit) {
+      var sprig = part('tendril', digit.parentNode);
+      digit.parentNode.insertBefore(sprig, digit);
+      sprig.innerHTML = '<svg viewBox="0 0 240 360" fill="none">' +
+        '<path d="M92 355Q162 256 112 173T148 10M131 280Q92 254 85 228Q123 237 131 280' +
+        'M125 208Q158 186 166 157Q127 169 125 208M99 117Q129 94 132 64Q101 76 99 117"/></svg>';
+      return sprig;
+    });
+    function plant(s) {
+      seed = s.dailySeed;
+      var rand = randomFrom(seed);
+      var month = s.now.getMonth();
+      var breadth = 6 + (month * 7) % 12;
+      var pairs = 8 + month % 5;
+      var bend = 23 + month * 2;
+      var html = '<svg viewBox="0 0 1920 1080" fill="none">';
+      // One local coordinate system per frond. The quadratic midrib and
+      // paired leaf bases use the same parameter, including at the tip.
+      for (var i = 0; i < 16; i++) {
+        var side = i % 2 ? 1 : -1;
+        var index = Math.floor(i / 2);
+        var x = 960 + side * (125 + index * 92);
+        var angle = [58, -43, 26, 47, -17, 15, -45, 0][index] * side;
+        var length = [445, 330, 310, 460, 315, 390, 285, 850][index] * (.84 + rand() * .18);
+        var curve = (rand() - .5) * 145;
+        html += '<g transform="translate(' + x + ' 1085) rotate(' + angle + ')"><g class="frond">' +
+          '<path class="rib" d="M0 0Q' + curve + ' ' + -length / 2 + ' 0 ' + -length + '"/>';
+        for (var k = 1; k <= pairs; k++) {
+          var t = .19 + .76 * k / pairs;
+          var reach = (34 + rand() * 60) * Math.sin(t * Math.PI) + 10;
+          for (var sign = -1; sign <= 1; sign += 2) {
+            var a = reach * sign, b = breadth * sign;
+            html += '<g transform="translate(' + 2 * t * (1 - t) * curve + ' ' + -length * t + ')">' +
+              '<path class="leaf" d="M0 0Q' + a * .32 + ' ' + (-bend - breadth) + ' ' + a + ' ' + -bend +
+              'Q' + (a * .53 + b) + ' ' + breadth + ' 0 0L' + a * .83 + ' ' + -bend * .83 + '"/></g>';
+          }
+        }
+        html += '<g transform="translate(0 ' + -length + ')"><g class="flower">';
+        for (var petal = 0; petal < 6; petal++) {
+          html += '<ellipse cy="-10" rx="5" ry="11" transform="rotate(' + petal * 60 + ')"/>';
+        }
+        html += '</g></g></g></g>';
+      }
+      garden.innerHTML = html + '</svg>';
+      stems = Array.from(garden.querySelectorAll('.frond')).map(function (el) {
+        return { el: el, leaves: Array.from(el.querySelectorAll('.leaf')), flower: el.querySelector('.flower') };
+      });
+    }
+    return { solar: true, render: function (s) {
+      if (seed !== s.dailySeed) plant(s);
+      var sun = s.solar;
+      var t = s.minute + s.second / 60;
+      var daylight = unit((t - sun.civilBegin) / (sun.sunrise - sun.civilBegin)) *
+        unit((sun.nauticalEnd - t) / (sun.nauticalEnd - sun.sunset));
+      var growth = t < sun.sunrise ? 0 : t >= sun.sunset ? 1 :
+        unit((tideLevel(sun, t) - .08) / .38);
+      var bloom = unit((growth - .46) * 35) * daylight;
+      if (s.fresh) {
+        garden.style.setProperty('--sap', .03 + daylight * .26);
+        tendrils.forEach(function (sprig, i) {
+          sprig.hidden = '0689'.indexOf(s.time[i]) < 0;
+          sprig.style.opacity = .24 + daylight * .25;
+        });
+      }
+      pen.hidden = !s.live;
+      if (s.live) {
+        move(pen, 'scaleX(' + (s.second / 60) + ')', s.animate && 950);
+      }
+      stems.forEach(function (stem, i) {
+        var progress = unit(growth * 1.5 - (i % 5) * .12);
+        var height = .72 + .28 * progress;
+        var width = .56 + .44 * daylight;
+        if (s.fresh) {
+          move(stem.el, 'scale(' + width + ',' + height + ')', s.animate && 9000);
+          move(stem.flower, 'scale(' + bloom + ')', s.animate && 10000);
+        }
+        var frontier = progress * stem.leaves.length;
+        stem.leaves.forEach(function (leaf, j) {
+          if (!s.fresh && Math.floor(frontier) !== j) return;
+          // One leaf develops in about thirty seconds regardless of day length.
+          var fraction = (frontier - j) * (sun.sunset - sun.sunrise) / (.75 * stem.leaves.length);
+          var size = .32 + .68 * unit(fraction);
+          leaf.style.transform = 'scale(' + size + ')';
+        });
+      });
+    }};
+  }
+
+  /* ---------------- Canter · Muybridge ---------------- */
+
+  // Original profile in a 300×180 registration frame. Pairs of articulated
+  // legs share a gait, half a stride apart. Only the small strip is animated.
+  function buildCanter() {
+    var strip = part('film');
+    var horse = part('horse', strip);
+    var shutter = part('shutter', strip);
+    var shutterEdge = part('registration', strip);
+    horse.innerHTML = '<svg viewBox="0 0 300 180" fill="currentColor">' +
+      '<defs><path id="hind" d="M94 69Q103 91 83 107L65 125L58 159L63 167L48 167L51 156L54 121L67 100Q54 74 75 60Z"/>' +
+      '<path id="fore" d="M167 74L190 77L182 111L185 153L194 166H178L175 153L171 118L168 106Z"/></defs>' +
+      '<g fill="#746859"><use href="#hind" class="rear"/><use href="#fore" class="front"/></g>' +
+      '<path d="M83 56C45 36 42 79 9 97Q20 97 30 92L16 105Q38 101 49 85Q64 56 83 69Z"/>' +
+      '<path d="M66 70Q73 43 112 53Q144 62 174 47L197 62Q205 100 170 100C139 110 131 92 101 98Q60 109 66 70Z"/>' +
+      '<g class="neck"><path d="M152 60C188 53 187 8 226 19L240 7L237 24L260 46L256 56L245 57L225 45Q211 37 204 66Q198 86 178 94Z"/>' +
+      '<path d="M221 20Q198 7 172 34L186 30L153 47L183 44L169 55L203 42Z"/>' +
+      '<circle cx="231" cy="31" r="1.7" fill="#DED5BF"/><path stroke="#94503B" stroke-width="4" d="M213 40L238 24M240 51L253 40"/></g>' +
+      '<use href="#hind" class="rear"/><use href="#fore" class="front"/></svg>';
+    var legs = horse.querySelectorAll('use');
+    var neck = horse.querySelector('.neck');
+    return { solar: true, render: function (s) {
+      var m = s.minute;
+      if (s.fresh) {
+        var sun = s.solar;
+        var start = sun.civilBegin;
+        var noon = sun.noon || Math.round((sun.sunrise + sun.sunset) / 2);
+        var run = m >= noon && m < sun.sunset;
+        var home = m >= sun.sunset || m < start;
+        var graze = m >= sun.sunrise + 65 && m < noon;
+        var pos = home ? 14 + 67 * unit((sun.civilEnd + 60 - m) / (sun.civilEnd + 60 - sun.sunset)) :
+          run ? 44 + 37 * unit((m - noon) / (sun.sunset - noon)) :
+          14 + 30 * unit((m - start) / (sun.sunrise + 65 - start));
+        if (m < start) pos = 14;
+        horse.style.left = pos + '%';
+        horse.style.transform = 'translateX(-50%) scaleX(' + (home ? -1 : 1) + ')';
+        neck.style.transform = 'rotate(' + (graze ? 82 : 0) + 'deg)';
+        var span = graze ? 5 : run ? 38 : 17;
+        var direction = s.dailySeed % 2 ? 1 : -1;
+        var cross = s.animate && (!s.live || (m + s.dailySeed) % 3 === 0);
+        legs.forEach(function (leg, i) {
+          var angle = (i === 0 || i === 3 ? 1 : -1) * span;
+          leg.style.transform = 'rotate(' + angle + 'deg)';
+          if (cross) leg.animate([{ transform: leg.style.transform }, { transform: 'rotate(' + -angle + 'deg)' }],
+            { delay: 2700, duration: 500, iterations: 12, direction: 'alternate', easing: 'steps(5)' });
+        });
+        if (cross) {
+          var center = (pos - 50) * 2.5;
+          play(shutter, [
+            { transform: 'translateX(' + -180 * direction + '%)' },
+            { transform: 'translateX(' + (center - 18 * direction) + '%)', offset: .24 },
+            { transform: 'translateX(' + (center + 18 * direction) + '%)', offset: .76 },
+            { transform: 'translateX(' + 180 * direction + '%)' }
+          ], 11400, 0, 'linear');
+          play(neck, [{ transform: neck.style.transform }, { transform: 'rotate(' + (graze ? 71 : 7) + 'deg)' },
+            { transform: neck.style.transform }], 6000, 2700);
+        }
+      }
+      if (s.live && s.animate) play(shutterEdge, [{ opacity: .32 }, { opacity: .64 }, { opacity: .32 }], 980);
+    }};
+  }
+
+  /* ---------------- engine registry and wall clock ---------------- */
+
+  var ENGINES = {
+    roll: function () { return buildCards('reel', makeReelCard, roll); },
+    noir: function () { return buildCards('flip', makeFlipCard, flipTo); },
+    cloister: function () { return scene(buildCloister); },
+    carry: function () { return scene(buildCarry); },
+    porter: function () { return scene(buildPorter, hotel); },
+    rime: function () { return scene(buildRime, glyph); },
+    resonance: function () { return scene(buildResonance); },
+    loom: function () { return scene(buildLoom); },
+    passage: function () { return scene(buildPassage); },
+    ferrum: function () { return scene(buildFerrum, glyph); },
+    herbarium: function () { return scene(buildHerbarium); },
+    canter: function () { return scene(buildCanter); }
+  };
+
+  function buildClock(skin) {
+    if (active && active.stop) active.stop();
+    currentSkin = skin;
+    stage.dataset.skin = skin;
+    cards = [];
+    secondWrap = null;
+    row.innerHTML = '';
+    sceneBg.innerHTML = '';
+    active = ENGINES[skin]();
+    stage.classList.toggle('world', !secondWrap);
+  }
+
+  // The render input is a snapshot. All other fields below are derived
+  // locally. Previous values only decide whether to start a transition.
+  function render(snapshot) {
+    var now = snapshot.now;
+    var h = now.getHours(), m = now.getMinutes();
+    var live = settings.secs && !REDUCED;
+    var stamp = now.getTime();
+    var instant = !snapshot.animate || snapshot.skin !== currentSkin;
+    if (instant) buildClock(snapshot.skin);
+    var fresh = instant || Math.floor(stamp / 60000) !== Math.floor(lastTick / 60000);
+    lastTick = stamp;
+    var time = pad2(settings.h24 ? h : h % 12 || 12) + pad2(m);
+    if (fresh) {
+      apmEl.textContent = settings.h24 ? '' : h < 12 ? 'AM' : 'PM';
+      dateEl.hidden = !settings.date;
+      if (settings.date) {
+        dateEl.textContent = now.toLocaleDateString(undefined, {
+          weekday: 'long', day: 'numeric', month: 'long'
+        });
+      }
+      row.setAttribute('aria-label', time.slice(0, 2) + ':' + time.slice(2) + ' ' + apmEl.textContent);
+    }
+    active.render(Object.assign({}, snapshot, {
+      animate: !instant && !REDUCED, live: live, fresh: fresh, time: time,
+      minute: h * 60 + m, second: live ? now.getSeconds() + now.getMilliseconds() / 1000 : 0
+    }));
+  }
+
+  function renderClock(first, skin) {
+    clearTimeout(tickTimer);
+    skin = skin || currentSkin;
+    if (document.hidden) {
+      currentSkin = skin;
+      return;
+    }
+    var now = new Date();
+    var interval = settings.secs && (!REDUCED || skin === 'roll' || skin === 'noir') ? 1000 : 60000;
+    var stamp = now.getTime();
+    // Discard suspended animations rather than replaying missed events.
+    var elapsedTicks = Math.floor(stamp / interval) - Math.floor(lastTick / interval);
+    render({ now: now, solar: ensureSolar(false), skin: skin, dailySeed: dateSeed(now),
+      animate: !first && elapsedTicks === 1 && stamp % interval <= 900 });
+    tickTimer = setTimeout(function () { renderClock(false); },
+      Math.max(1, stamp - stamp % interval + interval - Date.now() + 10));
   }
 
   /* ---------------- skin switching ---------------- */
 
   function applySkin(skinName, persist) {
     if (persist !== false) settings.skin = skinName;
-    buildClock(effectiveSkin());
-    renderClock(true);
+    renderClock(true, effectiveSkin());
     if (persist !== false) saveSettings();
     paintRows();
   }
@@ -621,11 +1152,10 @@
     if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
     if (settings.auto) {
       autoTimer = setInterval(function () {
+        if (document.hidden) return;
         var idx = SKINS.indexOf(currentSkin);
         var next = SKINS[(idx + 1) % SKINS.length];
-        buildClock(next);
-        currentSkin = next;
-        renderClock(true);
+        renderClock(true, next);
       }, AUTO_PERIOD_MS);
     }
   }
@@ -674,10 +1204,7 @@
     settings[key] = !settings[key];
     saveSettings();
     if (key === 'auto') syncAutoTimer();
-    if (key === 'secs' && secondWrap) {
-      secondWrap.style.display = settings.secs ? 'flex' : 'none';
-      renderClock(false);
-    }
+    else renderClock(true);
     paintRows();
   }
 
@@ -714,26 +1241,23 @@
 
   /* ---------------- boot ---------------- */
 
-  buildClock(effectiveSkin());
-  renderClock(true);
+  renderClock(true, effectiveSkin());
   syncAutoTimer();
-  ensureSolar(true);
-  setInterval(function () { renderClock(false); }, 1000);
-  // Re-check the solar cache at least when the day rolls over.
-  setInterval(function () { ensureSolar(false); }, 10 * 60 * 1000);
 
   window.addEventListener('resize', function () {
     cards.forEach(function (entry) {
       if (entry.engine === 'reel') setStrip(entry.el, parseInt(entry.el.dataset.pos, 10) || 0);
     });
+    if (!secondWrap) renderClock(true);
   });
 
-  // The TV suspends the webview on standby; resync on wake so the clock is
-  // never a minute behind after resume.
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) {
-      ensureSolar(true);
-      renderClock(false);
+    clearTimeout(tickTimer);
+    if (document.hidden) {
+      if (active && active.stop) active.stop();
+      return;
     }
+    ensureSolar(true);
+    renderClock(true);
   });
 })();
