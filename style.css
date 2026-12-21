@@ -1,0 +1,310 @@
+/* Hora — clocks × skins.
+   Palettes live in CSS custom properties per [data-skin] block; card geometry
+   in --h. Sky and sea scenes are layered divs animated with opacity/transform
+   only (Chromium M76 floor: no flex gap, no inset, no place-items, no @property).
+   All motion is WAAPI or compositor transforms (app.js). */
+
+:root {
+  --accent: #2dd4bf;
+  --mono: 'IBM Plex Mono', 'SF Mono', ui-monospace, Menlo, monospace;
+}
+
+/* ---------- skin palettes: card clocks ---------- */
+#stage[data-skin="noir"] {
+  --page: #0b0b0d;
+  --card-a: #26262c; --card-a2: #1e1e23;
+  --card-b2: #1a1a1f; --card-b: #141418;
+  --digit: #f2efe6;
+  --seam: rgba(0, 0, 0, .55);
+  --cap: #6f6c64;
+}
+#stage[data-skin="solari"] {
+  --page: #14100c;
+  --card-a: #2e2418; --card-a2: #241c10;
+  --card-b2: #1e160c; --card-b: #171008;
+  --digit: #e8dcc0;
+  --seam: rgba(0, 0, 0, .6);
+  --cap: #7a6a4e;
+}
+#stage[data-skin="ember"] {
+  --page: #0a0705;
+  --card-a: #1c1209; --card-a2: #150d06;
+  --card-b2: #100a04; --card-b: #0b0603;
+  --digit: #ffb46b;
+  --seam: rgba(0, 0, 0, .7);
+  --cap: #7a5230;
+}
+#stage[data-skin="roll"] {
+  --page: #0b0d10;
+  --card-a: #1d242c; --card-a2: #161c23;
+  --card-b2: #12171d; --card-b: #0d1116;
+  --digit: #dfe7ee;
+  --seam: rgba(0, 0, 0, .55);
+  --cap: #5d6b78;
+}
+
+/* ---------- skin palettes: astral (sky) ---------- */
+#stage[data-skin="astral-nocturne"] {
+  --page: #050a18; --digit: #f2efe6; --cap: #5d6a85;
+  --star: #e8ecf5; --horizon-c: rgba(232, 236, 245, .22); --moon-c: #f4f1e4;
+  --sky-day-a: #16283f;    --sky-day-b: #274156;
+  --sky-golden-a: #2a1f33; --sky-golden-b: #4a3350;
+  --sky-civil-a: #1a1a2e;  --sky-civil-b: #2e2a45;
+  --sky-nautical-a: #12142a; --sky-nautical-b: #1e2138;
+  --sky-astral-a: #0a0d1e; --sky-astral-b: #131730;
+  --sky-night-a: #050a18;  --sky-night-b: #0d1b33;
+}
+#stage[data-skin="astral-afterglow"] {
+  --page: #0c0908; --digit: #ffe9c4; --cap: #7a5c42;
+  --star: #f5e8d0; --horizon-c: rgba(245, 232, 208, .22); --moon-c: #f5e8d0;
+  --sky-day-a: #2e2a20;    --sky-day-b: #4a4030;
+  --sky-golden-a: #3a2410; --sky-golden-b: #7a4518;
+  --sky-civil-a: #2a1a10;  --sky-civil-b: #45291a;
+  --sky-nautical-a: #1c1210; --sky-nautical-b: #2e1c14;
+  --sky-astral-a: #120c0a; --sky-astral-b: #1e1410;
+  --sky-night-a: #0c0908;  --sky-night-b: #2a1608;
+}
+#stage[data-skin="astral-moonrise"] {
+  --page: #070b12; --digit: #e6ecf4; --cap: #4a5a6e;
+  --star: #dfe6f2; --horizon-c: rgba(223, 230, 242, .2); --moon-c: #f4f1e4;
+  --sky-day-a: #1a2530;    --sky-day-b: #2c3e4e;
+  --sky-golden-a: #22303c; --sky-golden-b: #3a4e5e;
+  --sky-civil-a: #18222c;  --sky-civil-b: #283642;
+  --sky-nautical-a: #111a22; --sky-nautical-b: #1c2832;
+  --sky-astral-a: #0b1219; --sky-astral-b: #141e28;
+  --sky-night-a: #070b12;  --sky-night-b: #16222e;
+}
+
+/* ---------- skin palettes: tide (sea) ---------- */
+#stage[data-skin="tide-abyss"] {
+  --page: #04090f; --digit: #eef4f2; --cap: #4a6a72;
+  --water-a: #123a52; --water-b: #0a2233;
+  --wave-1: #123a52; --wave-2: #16455f; --glint: #9fd8d2;
+}
+#stage[data-skin="tide-lagoon"] {
+  --page: #16222c; --digit: #f0e6d2; --cap: #5a7a76;
+  --water-a: #2f6f6a; --water-b: #1d4a47;
+  --wave-1: #2f6f6a; --wave-2: #cfe8e2; --glint: transparent;
+}
+#stage[data-skin="tide-sumisea"] {
+  --page: #0b0d0e; --digit: #e8e4d8; --cap: #5a5f58;
+  --water-a: #121a1e; --water-b: #0d1316;
+  --wave-1: #e8e4d8; --wave-2: #8a9188; --glint: transparent;
+}
+
+/* ---------- base ---------- */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: var(--mono);
+  -webkit-font-smoothing: antialiased;
+  background: var(--page, #0b0b0d);
+}
+
+#stage {
+  position: relative; height: 100%; display: grid;
+  align-items: center; justify-items: center;
+  background: var(--page);
+  transition: background .6s ease;
+}
+
+#scene-bg {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 0; pointer-events: none; overflow: hidden;
+}
+
+.grain {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  pointer-events: none; opacity: .08; mix-blend-mode: overlay; z-index: 3;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+}
+
+.flip-stack {
+  position: relative; z-index: 1;
+  display: grid; align-items: center; justify-items: center; gap: 3.5vh;
+}
+.flip-row { display: flex; align-items: center; }
+.flip-row > * + * { margin-left: 1.2vw; }
+.flip-main { --h: 16vh; }
+.flip-colon { display: grid; gap: 16%; padding: 0 .4vw; }
+.flip-colon i {
+  width: calc(var(--h) * .055); height: calc(var(--h) * .055);
+  border-radius: 50%; background: var(--digit); opacity: .85;
+}
+.apm {
+  font-size: calc(var(--h) * .16); letter-spacing: .12em; color: var(--digit);
+  opacity: .65; align-self: flex-end; padding-bottom: 6%;
+}
+.flip-seconds-wrap { display: flex; margin-left: 1.4vw; opacity: .85; }
+.flip-seconds-wrap > * + * { margin-left: .7vw; }
+.flip-seconds { --h: 7vh; }
+.bare-seconds { --h: 7vh; }
+
+/* ---------- bare numerals (sky + sea clocks) ---------- */
+.bare-num {
+  font-size: var(--h); line-height: 1; font-weight: 600;
+  color: var(--digit); font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, .45);
+}
+
+/* floating placement for nature clocks */
+#stage.bare-mode .flip-stack { position: absolute; left: 0; right: 0; }
+#stage.bare-mode[data-skin^="astral"] .flip-stack { top: 34%; }
+#stage.bare-mode[data-skin^="tide"] .flip-stack { top: 22%; }
+.date-floating { position: absolute; left: 0; right: 0; text-align: center; z-index: 1; }
+#stage.bare-mode[data-skin^="astral"] .date-floating { top: 71%; }
+#stage.bare-mode[data-skin^="tide"] .date-floating { top: 10%; }
+
+/* ---------- astral scene ---------- */
+.sky-layers { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
+.sky-layer {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  opacity: 0; transition: opacity 40s linear;
+}
+.sky-layer[data-phase="day"]    { background: linear-gradient(180deg, var(--sky-day-a), var(--sky-day-b)); }
+.sky-layer[data-phase="golden"] { background: linear-gradient(180deg, var(--sky-golden-a), var(--sky-golden-b)); }
+.sky-layer[data-phase="civil"]  { background: linear-gradient(180deg, var(--sky-civil-a), var(--sky-civil-b)); }
+.sky-layer[data-phase="nautical"] { background: linear-gradient(180deg, var(--sky-nautical-a), var(--sky-nautical-b)); }
+.sky-layer[data-phase="astral"] { background: linear-gradient(180deg, var(--sky-astral-a), var(--sky-astral-b)); }
+.sky-layer[data-phase="night"]  { background: linear-gradient(180deg, var(--sky-night-a), var(--sky-night-b)); }
+
+.stars { position: absolute; top: 0; left: 0; right: 0; bottom: 0; opacity: 0; transition: opacity 30s linear; }
+.stars.on { opacity: 1; }
+.stars i {
+  position: absolute; border-radius: 50%;
+  background: var(--star, #e8ecf5);
+  animation: twinkle 7s ease-in-out infinite alternate;
+}
+@keyframes twinkle { from { opacity: .25; } to { opacity: .95; } }
+
+.horizon {
+  position: absolute; left: 8%; right: 8%; top: 68%; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--horizon-c, rgba(232, 236, 245, .25)), transparent);
+}
+
+.moon {
+  position: absolute; width: 3.4vh; height: 3.4vh; border-radius: 50%;
+  background: var(--moon-c, #f4f1e4);
+  box-shadow: 0 0 26px 8px rgba(244, 241, 228, .22);
+  opacity: 0;
+  transition: opacity 60s linear, top 60s linear, left 60s linear;
+}
+.moon.on { opacity: 1; }
+
+/* ---------- tide scene ---------- */
+.water {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 100%;
+  background: linear-gradient(180deg, var(--water-a), var(--water-b));
+  transition: transform 3s linear;
+  will-change: transform;
+}
+.water::before {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: var(--glint, transparent);
+}
+.wave {
+  position: absolute; left: 0; top: -4.3vh; width: 200%; height: 4.4vh;
+  background-repeat: repeat-x; background-size: 50% 100%;
+  animation: wave-drift 18s linear infinite;
+  will-change: transform;
+}
+.wave.fast { top: -3.9vh; opacity: .65; animation-duration: 29s; }
+@keyframes wave-drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+/* ---------- shared card geometry (flip + tube + reel) ---------- */
+.flap-card {
+  position: relative; width: calc(var(--h) * .74); height: var(--h);
+  perspective: calc(var(--h) * 4);
+}
+.flap-card .half {
+  position: absolute; left: 0; width: 100%; height: 50%; overflow: hidden; display: block;
+  backface-visibility: hidden;
+}
+.flap-card .half.top {
+  top: 0; border-radius: 10px 10px 2px 2px;
+  background: linear-gradient(180deg, var(--card-a), var(--card-a2));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07);
+}
+.flap-card .half.bottom {
+  bottom: 0; border-radius: 2px 2px 10px 10px;
+  background: linear-gradient(180deg, var(--card-b2), var(--card-b));
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .45);
+}
+.flap-card .num {
+  position: absolute; left: 0; width: 100%; text-align: center;
+  font-size: var(--h); line-height: var(--h); font-weight: 600; color: var(--digit);
+}
+.flap-card .half.top .num { top: 0; }
+.flap-card .half.bottom .num { top: calc(var(--h) * -0.5); }
+.flap-card .seam {
+  position: absolute; left: 0; right: 0; top: 50%; height: 1px;
+  background: var(--seam); z-index: 6;
+}
+.flap-card .flap-a { z-index: 5; transform-origin: bottom; }
+.flap-card .flap-b { z-index: 4; transform-origin: top; }
+
+/* ---------- ember: nixie tubes ---------- */
+#stage[data-skin="ember"] .flap-card .half {
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 85% at 50% 8%, rgba(255, 150, 60, .10) 0%, rgba(255, 150, 60, 0) 55%),
+    linear-gradient(180deg, #17100a, #0e0804);
+  box-shadow:
+    inset 0 0 26px rgba(255, 140, 50, .10),
+    inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+#stage[data-skin="ember"] .flap-card .num {
+  text-shadow: 0 0 18px rgba(255, 164, 92, .55), 0 0 46px rgba(255, 120, 40, .25);
+}
+#stage[data-skin="ember"] .flip-colon i {
+  box-shadow: 0 0 14px rgba(255, 164, 92, .6);
+}
+
+/* ---------- roll: odometer reels ---------- */
+.reel-card .half.top { border-radius: 12px 12px 2px 2px; }
+.reel-card .half.bottom { border-radius: 2px 2px 12px 12px; }
+.reel-card .reel {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  overflow: hidden; z-index: 2;
+}
+.reel-card .strip { display: block; will-change: transform; }
+.reel-card .reel-cell { height: var(--h); display: block; }
+.reel-card .reel-cell .num {
+  position: static; display: block; width: 100%; text-align: center;
+  font-size: var(--h); line-height: var(--h); font-weight: 600; color: var(--digit);
+}
+
+/* ---------- date ---------- */
+.flip-date {
+  font-size: 1.6vh; letter-spacing: .34em; text-transform: uppercase; color: var(--cap);
+}
+.flip-date[hidden] { display: none; }
+
+/* ---------- settings overlay ---------- */
+.overlay {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 20;
+  display: grid; align-items: center; justify-items: center;
+  background: rgba(5, 5, 7, .82); backdrop-filter: blur(6px);
+}
+.overlay[hidden] { display: none; }
+.panel {
+  width: min(560px, 76vw); border: 1px solid rgba(255, 255, 255, .1); border-radius: 18px;
+  background: #121216; padding: 30px 38px 24px; display: grid; gap: 16px;
+  box-shadow: 0 40px 120px -40px rgba(0, 0, 0, .9);
+}
+.panel h1 { font-size: 20px; font-weight: 600; letter-spacing: .02em; color: #e8e4da; text-align: center; }
+#rows { list-style: none; display: grid; gap: 9px; }
+.row {
+  display: flex; align-items: center; justify-content: space-between;
+  border: 1px solid rgba(255, 255, 255, .09); border-radius: 12px; padding: 12px 18px;
+  color: #cfccc2; font-size: 15.5px;
+}
+.row.sel { border-color: var(--accent); background: rgba(45, 212, 191, .08); color: #e8e4da; }
+.row-val { font-size: 14px; color: var(--accent); letter-spacing: .06em; }
+.row-hint { font-size: 11px; color: #6f6c64; margin-left: 6px; letter-spacing: .04em; }
+.hint { text-align: center; font-size: 12.5px; color: #6f6c64; letter-spacing: .04em; }
+
+@media (prefers-reduced-motion: reduce) {
+  #stage, .flap-card .half, .sky-layer, .stars, .moon, .water { transition: none; }
+  .wave, .stars i { animation: none; }
+}

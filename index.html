@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hora</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage" data-skin="noir">
+  <div class="flip-stack">
+    <div class="flip-row flip-main" id="clock"></div>
+    <div class="flip-date" id="date"></div>
+  </div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <section id="overlay" class="overlay" hidden aria-hidden="true" aria-label="Hora settings">
+    <div class="panel">
+      <h1>Hora</h1>
+      <ul id="rows">
+        <li class="row" data-set="skin" role="button" tabindex="-1">
+          <span class="row-label">Skin</span>
+          <span class="row-val" aria-hidden="true"></span>
+        </li>
+        <li class="row" data-set="h24" role="button" tabindex="-1">
+          <span class="row-label">24-hour time</span>
+          <span class="row-val" aria-hidden="true"></span>
+        </li>
+        <li class="row" data-set="secs" role="button" tabindex="-1">
+          <span class="row-label">Seconds cards</span>
+          <span class="row-val" aria-hidden="true"></span>
+        </li>
+        <li class="row" data-set="date" role="button" tabindex="-1">
+          <span class="row-label">Show date</span>
+          <span class="row-val" aria-hidden="true"></span>
+        </li>
+        <li class="row" data-set="auto" role="button" tabindex="-1">
+          <span class="row-label">Auto-rotate skins <span class="row-hint">every 10 min</span></span>
+          <span class="row-val" aria-hidden="true"></span>
+        </li>
+      </ul>
+      <p class="hint">↑↓ move &nbsp;·&nbsp; Skin: ←→ to change &nbsp;·&nbsp; other rows: ←→ or OK &nbsp;·&nbsp; BACK closes</p>
+    </div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
