@@ -179,6 +179,64 @@ body {
   position: absolute; top: var(--date-y); left: 6%; right: 6%; text-align: center;
   font-size: 2vh; line-height: 1.4; letter-spacing: .29em;
 }
+
+/* Keep the face and its scenery fixed. The default caption sits above the date. */
+.scene-seconds {
+  position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+  font: 500 17.5vh/1 var(--mono); font-variant-numeric: lining-nums tabular-nums;
+  color: var(--digit);
+}
+[data-skin="rime"] .scene-seconds { color: #fff; }
+[data-skin="resonance"] .scene-seconds { color: var(--cap); }
+[data-skin="harmonograph"] .scene-seconds { text-shadow: 0 0 1vh var(--page); }
+[data-skin="harmonograph"] .scene-seconds::before {
+  content: ""; position: absolute; z-index: -1;
+  top: 8%; bottom: 8%; left: -6%; right: -6%;
+  background: var(--page); opacity: .8; filter: blur(1.2vh);
+}
+[data-skin="loom"] .scene-seconds { filter: drop-shadow(0 .15vh .55vh var(--page)); }
+[data-skin="ductus"] .scene-seconds { color: #B03A2E; }
+[data-skin="rake"] .scene-seconds { text-shadow: .14vh .38vh .16vh #302719; }
+
+/* The close-set date and the tall side borders leave room below the minutes. */
+[data-skin="cloister"] .scene-seconds,
+[data-skin="herbarium"] .scene-seconds {
+  left: auto; right: 0; width: 15vw; text-align: center; transform: none;
+}
+[data-skin="herbarium"] .scene-seconds { right: 3vw; text-shadow: 0 0 1vh var(--page); }
+
+/* Where the scene uses the lower band, put SS on the minutes' baseline. */
+[data-skin="carry"] .scene-seconds,
+[data-skin="porter"] .scene-seconds,
+[data-skin="ferrum"] .scene-seconds,
+[data-skin="canter"] .scene-seconds,
+[data-skin="perch"] .scene-seconds,
+[data-skin="moire"] .scene-seconds,
+[data-skin="pinscreen"] .scene-seconds {
+  top: auto; bottom: -2vh; left: calc(100% + 1vw);
+  transform: scaleX(.78); transform-origin: left center;
+}
+[data-skin="carry"] .scene-seconds + .apm,
+[data-skin="porter"] .scene-seconds + .apm,
+[data-skin="ferrum"] .scene-seconds + .apm,
+[data-skin="canter"] .scene-seconds + .apm,
+[data-skin="perch"] .scene-seconds + .apm,
+[data-skin="moire"] .scene-seconds + .apm { bottom: 17vh; }
+[data-skin="carry"] .scene-seconds { color: #C9432D; font-size: 14vh; }
+[data-skin="porter"] .scene-seconds { color: #FFD78A; font-size: 14vh; }
+[data-skin="ferrum"] .scene-seconds {
+  background: var(--page); box-shadow: 0 0 0 1vh var(--page); border-radius: .5vh;
+}
+/* Inset from the knockout card's right edge; the main digits keep their
+   own margin, SS gets a real inset of its own. */
+[data-skin="moire"] .scene-seconds {
+  left: calc(100% - 1.6vw); bottom: -1vh; font-size: 6vw; transform: scaleX(.74);
+}
+/* Cover five whole columns and four rows of pins after the horizontal scale. */
+[data-skin="pinscreen"] .scene-seconds {
+  left: 100%; width: 16vw; line-height: 20vh; text-align: center; background: var(--page);
+}
+
 .surface, .drift, .stone, .sunshaft, .uplight, .garden {
   position: absolute; top: 0; left: 0; width: 100%; height: 100%;
 }
@@ -213,7 +271,7 @@ body {
 .slit { position: absolute; left: 49.85%; width: .3%; height: 44%; background: #FFF0D0; }
 .slit.upper { top: 0; }
 .slit.lower { top: 44%; height: 36%; }
-[data-skin="cloister"] .figure {
+[data-skin="cloister"] .figure, [data-skin="cloister"] .scene-seconds {
   text-shadow: 0 .25vh .1vh #392e20, 0 -.16vh #fff0d0, var(--cast-x) var(--cast-y) 1.1vh #34281750;
 }
 [data-skin="cloister"] .points i { box-shadow: var(--cast-x) var(--cast-y) 1.1vh #34281750; }
@@ -312,7 +370,7 @@ body {
     repeating-linear-gradient(#ddd4bc0a 0, #ddd4bc0a 1px, transparent 1px, transparent 5px);
 }
 [data-skin="loom"] .surface { opacity: .66; }
-[data-skin="loom"] .figure {
+[data-skin="loom"] .figure, [data-skin="loom"] .scene-seconds {
   color: transparent;
   background: repeating-linear-gradient(125deg, #DDD4BC 0, #DDD4BC .4vh, #bfb79f .4vh, #bfb79f .5vh);
   -webkit-background-clip: text; background-clip: text;

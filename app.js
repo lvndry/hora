@@ -411,10 +411,14 @@
       var slot = part('slot', row);
       digits.push(part('figure', slot));
     }
+    var seconds = settings.secs ? part('scene-seconds', row) : null;
     apmEl = part('apm', row);
     var world = build(digits);
     var previous = '';
     function render(state) {
+      // The wall clock keeps ticking even when the scene is still.
+      if (seconds) seconds.textContent = pad2(state.now.getSeconds());
+      if (!state.fresh && !state.live) return;
       state.changed = [];
       digits.forEach(function (el, i) {
         var n = state.time[i];
@@ -1549,7 +1553,7 @@
       return;
     }
     var now = new Date();
-    var interval = settings.secs && (!REDUCED || skin === 'roll' || skin === 'noir') ? 1000 : 60000;
+    var interval = settings.secs ? 1000 : 60000;
     var stamp = now.getTime();
     // Discard suspended animations rather than replaying missed events.
     var elapsedTicks = Math.floor(stamp / interval) - Math.floor(lastTick / interval);
