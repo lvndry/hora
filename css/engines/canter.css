@@ -1,0 +1,27 @@
+/* ========== Canter · Muybridge ========== */
+#stage[data-skin="canter"] {
+  --page: #DED5BF; --digit: #25231F; --cap: #694d41; --face-y: 28%; --date-y: 89%;
+  --type: 'Times New Roman', serif;
+}
+.film {
+  position: absolute; left: 10%; right: 10%; top: 52%; bottom: 15%;
+  border: .16vh solid #25231f9c; overflow: hidden; opacity: .89;
+  background: repeating-linear-gradient(90deg, #25231f0c 0, #25231f0c 1px, transparent 1px, transparent 5%),
+    repeating-linear-gradient(#25231f09 0, #25231f09 1px, transparent 1px, transparent 20%);
+}
+/* One static tile for both sprocket rails, clear of the moving frame. */
+.film::before, .film::after {
+  content: ""; position: absolute; left: 0; width: 100%; height: 7%;
+  background: #302c25 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 20' preserveAspectRatio='none'%3E%3Crect x='9' y='5' width='14' height='10' rx='2' fill='%23ded5bf'/%3E%3C/svg%3E") repeat-x;
+  background-size: 2.5% 100%;
+}
+.film::before { top: 0; }
+.film::after { bottom: 0; }
+.horse { position: absolute; top: 7%; left: 36%; width: 28%; height: 86%; color: #302c25; }
+.rear { transform-origin: 84px 79px; }
+.front { transform-origin: 177px 82px; }
+.neck { transform-origin: 181px 71px; }
+.shutter {
+  position: absolute; top: 7%; left: 30%; width: 40%; height: 86%; transform: translateX(-180%);
+  background: repeating-linear-gradient(90deg, #ded5bf60 0, #ded5bf60 .5vh, #25231f52 .5vh, #25231f52 .63vh);
+}

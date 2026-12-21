@@ -1,0 +1,193 @@
+/* ========== Base and layout · Samsung TV, Chromium M76 ========== */
+
+:root {
+  --accent: #2dd4bf;
+  --mono: 'IBM Plex Mono', 'SF Mono', ui-monospace, Menlo, monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: var(--mono);
+  -webkit-font-smoothing: antialiased;
+  background: var(--page, #0b0b0d);
+}
+
+#stage {
+  position: relative; height: 100%; display: grid;
+  align-items: center; justify-items: center;
+  background: var(--page);
+  transition: background .6s ease;
+}
+
+#scene-bg {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 0; pointer-events: none; overflow: hidden;
+}
+
+.grain {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  pointer-events: none; opacity: .08; mix-blend-mode: overlay; z-index: 3;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+}
+
+.flip-stack {
+  position: relative; z-index: 1;
+  display: grid; align-items: center; justify-items: center; gap: 3.5vh;
+}
+.flip-row { display: flex; align-items: center; }
+.flip-row > * + * { margin-left: 1.2vw; }
+
+.flip-date {
+  font-size: 1.6vh; letter-spacing: .34em; text-transform: uppercase; color: var(--cap);
+}
+.flip-date[hidden] { display: none; }
+
+/* ========== Settings overlay ========== */
+
+.overlay {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 20;
+  display: grid; align-items: center; justify-items: center;
+  background: rgba(5, 5, 7, .82); backdrop-filter: blur(6px);
+}
+.overlay[hidden] { display: none; }
+.panel {
+  width: 76vw; max-width: 560px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 18px;
+  background: #121216; padding: 30px 38px 24px; display: grid; gap: 16px;
+  box-shadow: 0 40px 120px -40px rgba(0, 0, 0, .9);
+}
+.panel h1 { font-size: 20px; font-weight: 600; letter-spacing: .02em; color: #e8e4da; text-align: center; }
+#rows { list-style: none; display: grid; gap: 9px; }
+.row {
+  display: flex; align-items: center; justify-content: space-between;
+  border: 1px solid rgba(255, 255, 255, .09); border-radius: 12px; padding: 12px 18px;
+  color: #cfccc2; font-size: 15.5px;
+}
+.row.sel { border-color: var(--accent); background: rgba(45, 212, 191, .08); color: #e8e4da; }
+.row-val { font-size: 14px; color: var(--accent); letter-spacing: .06em; }
+.row-hint { font-size: 11px; color: #6f6c64; margin-left: 6px; letter-spacing: .04em; }
+.hint a { color: inherit; }
+.hint { text-align: center; font-size: 12.5px; color: #6f6c64; letter-spacing: .04em; }
+
+@media (prefers-reduced-motion: reduce) {
+  #stage, .flap-card .half { transition: none; }
+}
+
+/* ========== Shared card geometry ========== */
+
+.flip-main { --h: 16vh; }
+.flip-colon { display: grid; gap: 16%; padding: 0 .4vw; }
+.flip-colon i {
+  width: calc(var(--h) * .055); height: calc(var(--h) * .055);
+  border-radius: 50%; background: var(--digit); opacity: .85;
+}
+.apm {
+  font-size: calc(var(--h) * .16); letter-spacing: .12em; color: var(--digit);
+  opacity: .65; align-self: flex-end; padding-bottom: 6%;
+}
+.flip-seconds-wrap { display: flex; margin-left: 1.4vw; opacity: .85; }
+.flip-seconds-wrap > * + * { margin-left: .7vw; }
+.flip-seconds { --h: 7vh; }
+
+.flap-card {
+  position: relative; width: calc(var(--h) * .74); height: var(--h);
+  perspective: calc(var(--h) * 4);
+}
+.flap-card .half {
+  position: absolute; left: 0; width: 100%; height: 50%; overflow: hidden; display: block;
+  backface-visibility: hidden;
+}
+.flap-card .half.top {
+  top: 0; border-radius: 10px 10px 2px 2px;
+  background: linear-gradient(180deg, var(--card-a), var(--card-a2));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07);
+}
+.flap-card .half.bottom {
+  bottom: 0; border-radius: 2px 2px 10px 10px;
+  background: linear-gradient(180deg, var(--card-b2), var(--card-b));
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .45);
+}
+.flap-card .num {
+  position: absolute; left: 0; width: 100%; text-align: center;
+  font-size: var(--h); line-height: var(--h); font-weight: 600; color: var(--digit);
+}
+.flap-card .half.top .num { top: 0; }
+.flap-card .half.bottom .num { top: calc(var(--h) * -0.5); }
+.flap-card .seam {
+  position: absolute; left: 0; right: 0; top: 50%; height: 1px;
+  background: var(--seam); z-index: 6;
+}
+
+/* ========== Shared scene layout ========== */
+
+.world { --face-y: 48%; --date-y: 84%; --type: Arial, sans-serif; }
+.world .flip-stack {
+  position: absolute; top: 0; left: 0; height: 100%; width: 100%; display: block;
+}
+.world .flip-row {
+  position: absolute; left: 15%; width: 70%; top: calc(var(--face-y) - 18vh);
+  height: 36vh; color: var(--digit);
+  font: 700 42vh/36vh var(--type); font-variant-numeric: lining-nums tabular-nums;
+}
+.world .flip-row > * { margin-left: 0; }
+.world .slot { position: relative; width: 15vw; height: 100%; }
+.world .figure {
+  position: absolute; width: 100%; height: 100%; top: 0; left: 0;
+  text-align: center; transform: scale(1.05, 1.16);
+}
+.world svg { display: block; width: 100%; height: 100%; }
+.world .points {
+  width: 10vw; height: 56%; display: flex; flex-direction: column;
+  align-items: center; justify-content: space-between;
+}
+.world .points i { width: 4.4vh; height: 4.4vh; border-radius: 50%; background: currentColor; }
+.world .apm {
+  position: absolute; right: -5vw; bottom: 1vh; padding: 0;
+  font: 600 2.6vh/1 var(--mono); letter-spacing: .1em;
+}
+.world .flip-date {
+  position: absolute; top: var(--date-y); left: 6%; right: 6%; text-align: center;
+  font-size: 2vh; line-height: 1.4; letter-spacing: .29em;
+}
+
+.surface, .drift, .stone, .sunshaft, .uplight, .garden {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+}
+
+[data-skin="porter"] .figure,
+[data-skin="rime"] .figure,
+[data-skin="ferrum"] .figure,
+[data-skin="harmonograph"] .figure,
+[data-skin="rake"] .figure,
+[data-skin="moire"] .figure,
+[data-skin="pinscreen"] .figure { transform: none; }
+
+/* ========== Seconds readout ========== */
+
+.scene-seconds {
+  position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+  font: 500 17.5vh/1 var(--mono); font-variant-numeric: lining-nums tabular-nums;
+  color: var(--digit);
+}
+
+[data-skin="cloister"] .scene-seconds,
+[data-skin="herbarium"] .scene-seconds {
+  left: auto; right: 0; width: 15vw; text-align: center; transform: none;
+}
+
+[data-skin="carry"] .scene-seconds,
+[data-skin="porter"] .scene-seconds,
+[data-skin="ferrum"] .scene-seconds,
+[data-skin="canter"] .scene-seconds,
+[data-skin="perch"] .scene-seconds,
+[data-skin="moire"] .scene-seconds,
+[data-skin="pinscreen"] .scene-seconds {
+  top: auto; bottom: -2vh; left: calc(100% + 1vw);
+  transform: scaleX(.78); transform-origin: left center;
+}
+[data-skin="carry"] .scene-seconds + .apm,
+[data-skin="porter"] .scene-seconds + .apm,
+[data-skin="ferrum"] .scene-seconds + .apm,
+[data-skin="canter"] .scene-seconds + .apm,
+[data-skin="perch"] .scene-seconds + .apm,
+[data-skin="moire"] .scene-seconds + .apm { bottom: 17vh; }

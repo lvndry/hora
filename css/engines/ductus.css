@@ -1,0 +1,19 @@
+/* ========== Ductus · Sumi ========== */
+#stage[data-skin="ductus"] {
+  --page: #F1EDE2; --digit: #1A1A18; --cap: #675f52;
+}
+[data-skin="ductus"] .grain { mix-blend-mode: multiply; opacity: .14; }
+[data-skin="ductus"] .figure { transform: scale(1.04, 1.16); }
+[data-skin="ductus"] canvas { width: 100%; height: 100%; display: block; }
+.bristles { position: absolute; top: 0; left: 0; }
+[data-skin="ductus"] .points i {
+  border-radius: 53% 42% 60% 41%; transform: rotate(26deg) scale(.85, 1.12);
+}
+[data-skin="ductus"] .points i + i { transform: rotate(41deg) scale(.91, 1.08); }
+.seal {
+  position: absolute; top: 60%; left: 86.8%; width: 6.2vh; height: 6.2vh;
+  color: #B03A2E; border: .42vh solid; border-radius: 9% 5% 10% 7%;
+  fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: square;
+}
+[data-skin="ductus"] .scene-seconds { color: #B03A2E; }
+[data-skin="ductus"] .apm { right: 0; bottom: -5.2vh; }

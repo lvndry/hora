@@ -1,0 +1,17 @@
+/* ========== Loom · Kyoto ========== */
+#stage[data-skin="loom"] {
+  --page: #24292D; --digit: #DDD4BC; --cap: #c9c1ac; --type: var(--mono);
+}
+[data-skin="loom"] #scene-bg {
+  background: repeating-linear-gradient(90deg, #ddd4bc18 0, #ddd4bc18 1px, transparent 1px, transparent 6px),
+    repeating-linear-gradient(#ddd4bc0a 0, #ddd4bc0a 1px, transparent 1px, transparent 5px);
+}
+[data-skin="loom"] .surface { opacity: .66; }
+[data-skin="loom"] .figure, [data-skin="loom"] .scene-seconds {
+  color: transparent;
+  background: repeating-linear-gradient(125deg, #DDD4BC 0, #DDD4BC .4vh, #bfb79f .4vh, #bfb79f .5vh);
+  -webkit-background-clip: text; background-clip: text;
+}
+.shuttle { position: absolute; height: .26vh; width: 100%; background: #9B443A; }
+.selvedge { position: absolute; right: 5%; width: .36vw; height: 4.167%; background: #bf6354; opacity: .6; }
+[data-skin="loom"] .scene-seconds { filter: drop-shadow(0 .15vh .55vh var(--page)); }

@@ -1,0 +1,16 @@
+/* ========== Moiré · Riley ========== */
+#stage[data-skin="moire"] {
+  --page: #F5F3EE; --digit: #111; --cap: #393834; --face-y: 50%; --date-y: 73%;
+}
+.grating {
+  position: absolute; top: -23%; left: -10%; width: 120%; height: 146%;
+  background: repeating-linear-gradient(107deg, #333 0, #333 2px, transparent 4px, transparent 7px, #333 8px);
+  opacity: .63;
+}
+[data-skin="moire"] .flip-stack::before {
+  content: ""; position: absolute; top: 22%; left: 9%; width: 82%; height: 56%;
+  background: var(--page); border-radius: 1vh;
+}
+[data-skin="moire"] .scene-seconds {
+  left: calc(100% - 1.6vw); bottom: -1vh; font-size: 6vw; transform: scaleX(.74);
+}

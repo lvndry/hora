@@ -1,0 +1,9 @@
+/* ========== Ferrum · Magnetite ========== */
+#stage[data-skin="ferrum"] {
+  --page: #111315; --digit: #E0E2DD; --cap: #8fa3ad; --face-y: 49%; --date-y: 71%;
+}
+[data-skin="ferrum"] .surface { opacity: .54; }
+[data-skin="ferrum"] .flip-date { text-shadow: 0 0 .5vh #111315, 0 0 1vh #111315; }
+[data-skin="ferrum"] .scene-seconds {
+  background: var(--page); box-shadow: 0 0 0 1vh var(--page); border-radius: .5vh;
+}

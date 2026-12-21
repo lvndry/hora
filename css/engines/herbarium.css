@@ -1,0 +1,16 @@
+/* ========== Herbarium · Cyanotype ========== */
+#stage[data-skin="herbarium"] {
+  --page: #123D64; --digit: #E1ECE2; --cap: #bdced2;
+  --face-y: 39%; --date-y: 63%; --type: 'Times New Roman', serif;
+}
+.garden { stroke: #7CA8B0; stroke-width: 1.4; opacity: .78; }
+.tendril { position: absolute; left: 0; top: 0; width: 100%; height: 100%; stroke: #7CA8B0; stroke-width: 1.8; }
+.pen {
+  position: absolute; left: 46%; top: 68%; width: 8%; height: .14vh;
+  background: #7CA8B0; transform-origin: left center; opacity: .65;
+}
+.rib { stroke: #E1ECE2; stroke-width: 2; }
+.leaf { fill: #7CA8B0; fill-opacity: var(--sap); stroke-linejoin: round; }
+.flower { fill: #E1ECE2; }
+[data-skin="herbarium"] .figure, [data-skin="herbarium"] .flip-date { text-shadow: 0 0 1vh #123D64; }
+[data-skin="herbarium"] .scene-seconds { right: 3vw; text-shadow: 0 0 1vh var(--page); }

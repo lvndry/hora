@@ -1,0 +1,40 @@
+/* ========== Rake · Sand ========== */
+#stage[data-skin="rake"] {
+  --page: #766850; --digit: #fff7e6; --cap: #fff7e6; --date-y: 90%;
+}
+[data-skin="rake"] #scene-bg {
+  background:
+    repeating-linear-gradient(174deg, #42362466 0, #42362466 1px, #ffedc82b 2px, transparent 4px, transparent 8px),
+    linear-gradient(135deg, #84765f, #60533f);
+}
+[data-skin="rake"] .figure path {
+  stroke: #453b2c; stroke-width: 5; stroke-linejoin: round; paint-order: stroke;
+}
+[data-skin="rake"] .figure svg {
+  overflow: visible;
+  filter: drop-shadow(0 -.16vh 0 #f6e5c4) drop-shadow(.14vh .38vh .16vh #302719);
+}
+[data-skin="rake"] .points i {
+  position: relative;
+  width: 5.4vh; height: 4.2vh; border-radius: 64% 36% 49% 51% / 65% 55% 45% 35%;
+  background: linear-gradient(145deg, #888172, #585448 43%, #35332c 76%, #28261f);
+  box-shadow: inset .12vh .18vh .32vh #e8d6b458, 0 .15vh 0 #211f1a;
+}
+[data-skin="rake"] .points i::before {
+  content: ""; position: absolute; z-index: -1;
+  left: 2%; bottom: -19%; width: 112%; height: 48%;
+  border-radius: 50%; background: #1d140a80; filter: blur(.44vh);
+}
+[data-skin="rake"] .rings {
+  position: absolute; z-index: -2; left: 50%; top: 50%;
+  width: 24vh; height: 24vh; transform: translate(-50%, -50%);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #0003 calc(50% - 5vw),
+    #000 calc(50% - 3vw), #000 calc(50% + 3vw), #0003 calc(50% + 5vw), transparent);
+}
+[data-skin="rake"] .points i + i { border-radius: 42% 58% 37% 63% / 56% 64% 36% 44%; }
+[data-skin="rake"] .flip-date {
+  padding: 6vh 0; margin-top: -6vh;
+  background: radial-gradient(ellipse 42% 50% at center, #31281de6 0, #31281dc4 40%, transparent 100%);
+}
+[data-skin="rake"] .flip-date, [data-skin="rake"] .apm { text-shadow: 0 .12vh .3vh #382e20; }
+[data-skin="rake"] .scene-seconds { text-shadow: .14vh .38vh .16vh #302719; }

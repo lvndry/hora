@@ -1,0 +1,19 @@
+/* ========== Harmonograph · Graphite ========== */
+#stage[data-skin="harmonograph"] {
+  --page: #101112; --digit: #E4E1D8; --cap: #b6b4ae; --date-y: 90%;
+}
+[data-skin="harmonograph"] #scene-bg::after {
+  content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  background: radial-gradient(ellipse at 50% 48%, #101112a6 28%, #10111259 47%, transparent 64%);
+}
+[data-skin="harmonograph"] .flip-date { text-shadow: 0 0 .6vh #101112, 0 0 1vh #101112; }
+.nib {
+  position: absolute; top: 0; left: 0; margin: -.34vh; height: .68vh; width: .68vh; z-index: 1;
+  background: #c6c4bd; border-radius: 50%; box-shadow: 0 0 .9vh #e4e1d888;
+}
+[data-skin="harmonograph"] .scene-seconds { text-shadow: 0 0 1vh var(--page); }
+[data-skin="harmonograph"] .scene-seconds::before {
+  content: ""; position: absolute; z-index: -1;
+  top: 8%; bottom: 8%; left: -6%; right: -6%;
+  background: var(--page); opacity: .8; filter: blur(1.2vh);
+}

@@ -1,0 +1,12 @@
+/* ========== Pinscreen · Chrome ========== */
+#stage[data-skin="pinscreen"] {
+  --page: #15171A; --digit: #e0e6eb; --cap: #b9c0c9; --face-y: 50%; --date-y: 83.6%;
+}
+[data-skin="pinscreen"] #scene-bg { background: radial-gradient(ellipse at 30% 20%, #282d32, #101114); }
+[data-skin="pinscreen"] .figure svg { filter: drop-shadow(0 .42vh #758292) drop-shadow(0 .62vh .52vh #000); }
+[data-skin="pinscreen"] .points i { box-shadow: 0 .42vh #758292, 0 .82vh .52vh #000; }
+[data-skin="pinscreen"] .apm { right: 0; bottom: -5.8vh; }
+/* Cover five whole columns and four rows of pins after the horizontal scale. */
+[data-skin="pinscreen"] .scene-seconds {
+  left: 100%; width: 16vw; line-height: 20vh; text-align: center; background: var(--page);
+}

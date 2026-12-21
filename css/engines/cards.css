@@ -1,0 +1,39 @@
+/* ========== Cards · Noir and Roll ========== */
+
+/* ========== Noir · Split flaps ========== */
+
+#stage[data-skin="noir"] {
+  --page: #0b0b0d;
+  --card-a: #26262c; --card-a2: #1e1e23;
+  --card-b2: #1a1a1f; --card-b: #141418;
+  --digit: #f2efe6;
+  --seam: rgba(0, 0, 0, .55);
+  --cap: #6f6c64;
+}
+
+.flap-card .flap-a { z-index: 5; transform-origin: bottom; }
+.flap-card .flap-b { z-index: 4; transform-origin: top; }
+
+/* ========== Roll · Odometer reels ========== */
+
+#stage[data-skin="roll"] {
+  --page: #0b0d10;
+  --card-a: #1d242c; --card-a2: #161c23;
+  --card-b2: #12171d; --card-b: #0d1116;
+  --digit: #dfe7ee;
+  --seam: rgba(0, 0, 0, .55);
+  --cap: #5d6b78;
+}
+
+.reel-card .half.top { border-radius: 12px 12px 2px 2px; }
+.reel-card .half.bottom { border-radius: 2px 2px 12px 12px; }
+.reel-card .reel {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  overflow: hidden; z-index: 2;
+}
+.reel-card .strip { display: block; }
+.reel-card .reel-cell { height: var(--h); display: block; }
+.reel-card .reel-cell .num {
+  position: static; display: block; width: 100%; text-align: center;
+  font-size: var(--h); line-height: var(--h); font-weight: 600; color: var(--digit);
+}

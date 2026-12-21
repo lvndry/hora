@@ -1,0 +1,11 @@
+/* ========== Perch · Wire ========== */
+#stage[data-skin="perch"] {
+  --page: #171A1C; --digit: #C9CFD2; --cap: #8A9199; --face-y: 52%;
+}
+[data-skin="perch"] .figure { transform: translateY(-.46vh); }
+.sky { position: absolute; top: 0; left: 0; width: 100%; height: 36.1111%; }
+[data-skin="perch"] .slot::before {
+  content: ""; position: absolute; width: 100%; height: .17vh; top: 0; left: 0;
+  background: #8A9199; box-shadow: 0 .11vh #454b50;
+}
+[data-skin="perch"] .points i { width: 3.2vh; height: 3.2vh; }

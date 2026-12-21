@@ -1,0 +1,31 @@
+/* ========== Carry · Bauhaus ========== */
+#stage[data-skin="carry"] {
+  --page: #E9E3D5; --digit: #20201E; --cap: #625e54;
+  --face-y: 59%; --date-y: 86%;
+}
+.balance {
+  position: absolute; width: 58vw; left: 20%; top: 12%; height: .36vh;
+  background: #38362f; transform-origin: center;
+}
+.balance.large { top: 24%; }
+.balance::before {
+  content: ""; position: absolute; left: 50%; top: 100%;
+  border-left: .95vh solid transparent; border-right: .95vh solid transparent;
+  border-bottom: 1.9vh solid #827d70; margin-left: -.95vh;
+}
+.balance::after {
+  content: ""; position: absolute; right: -.25vw; bottom: 0;
+  width: .25vw; height: 1.6vh; background: inherit;
+}
+.sphere {
+  position: absolute; bottom: 100%; width: 2.15vw; height: 2.15vw;
+  border-radius: 50%; background: #363633;
+}
+.large .sphere { width: 3vw; height: 3vw; }
+.balance:not(.large) .newest, .aperture { background: #C9432D; }
+.aperture {
+  position: absolute; left: 18%; top: 5.65%; width: 1.6vh; height: 1.6vh;
+  border-radius: 50%; opacity: .48;
+}
+[data-skin="carry"] .points i { border-radius: 0; }
+[data-skin="carry"] .scene-seconds { color: #C9432D; font-size: 14vh; }

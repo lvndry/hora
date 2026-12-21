@@ -36,11 +36,12 @@ BACK closes. Choices persist.
 
 ## Install
 
-One Tizen widget for Samsung TVs (Tizen 5.5+). Build it by zipping the five
-app files:
+Open `index.html` directly to preview the clocks. Hora uses classic scripts
+for Chromium M76 on Samsung TVs (Tizen 5.5+). Build the widget from the
+repository root. The `-FS` option drops stale files from an existing widget.
 
 ```sh
-zip -X hora.wgt config.xml index.html app.js style.css icon.png
+zip -X -FS hora.wgt config.xml index.html icon.png css/*.css css/engines/*.css js/*.js js/engines/*.js
 ```
 
 Then install with `sdb install hora.wgt`, or push it through Tizen Homebrew /

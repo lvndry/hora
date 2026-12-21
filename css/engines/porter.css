@@ -1,0 +1,27 @@
+/* ========== Porter · Hotel ========== */
+#stage[data-skin="porter"] {
+  --page: #101216; --digit: #C6B89C; --cap: #a3947b; --face-y: 45%;
+}
+[data-skin="porter"] .points i { background: #FFD78A; border-radius: .2vh; }
+.hall {
+  position: absolute; top: 68%; left: 15%; width: 70%; height: 1vh;
+  border-top: .13vh solid #c6b89c88; border-bottom: .1vh solid #c6b89c40;
+  background: repeating-linear-gradient(90deg, #c6b89c50 0, #c6b89c50 .13vh, transparent .13vh, transparent 3vw);
+}
+.guest {
+  position: absolute; bottom: 100%; width: .85vh; height: 1.85vh; background: #FFD78A;
+  clip-path: polygon(27% 0, 73% 0, 73% 24%, 98% 34%, 100% 75%, 79% 75%, 77% 100%, 56% 100%, 49% 70%, 38% 100%, 12% 100%, 15% 75%, 0 75%, 4% 34%, 27% 24%);
+}
+.seated { height: 1.25vh; }
+.suite {
+  position: absolute; bottom: 100%; left: 16.4%; width: 4%; height: 3.5vh;
+  border: .12vh solid #ffd78a77; background: #ffd78a17;
+}
+.breakfast { background: #ffd78a40; box-shadow: 0 0 2vh #ffd78a33; }
+.lift {
+  position: absolute; top: 3vh; width: 1.6vh; height: 2.1vh;
+  border: .2vh solid #937a53; background: #FFD78A; box-shadow: 0 0 1.1vh #ffbf54;
+}
+
+.lift .guest { bottom: 0; left: .15vh; height: 1.5vh; background: #58422a; }
+[data-skin="porter"] .scene-seconds { color: #FFD78A; font-size: 14vh; }
