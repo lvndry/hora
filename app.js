@@ -975,14 +975,22 @@
     var shutter = part('shutter', strip);
     var shutterEdge = part('registration', strip);
     horse.innerHTML = '<svg viewBox="0 0 300 180" fill="currentColor">' +
-      '<defs><path id="hind" d="M94 69Q103 91 83 107L65 125L58 159L63 167L48 167L51 156L54 121L67 100Q54 74 75 60Z"/>' +
-      '<path id="fore" d="M167 74L190 77L182 111L185 153L194 166H178L175 153L171 118L168 106Z"/></defs>' +
-      '<g fill="#746859"><use href="#hind" class="rear"/><use href="#fore" class="front"/></g>' +
-      '<path d="M83 56C45 36 42 79 9 97Q20 97 30 92L16 105Q38 101 49 85Q64 56 83 69Z"/>' +
-      '<path d="M66 70Q73 43 112 53Q144 62 174 47L197 62Q205 100 170 100C139 110 131 92 101 98Q60 109 66 70Z"/>' +
-      '<g class="neck"><path d="M152 60C188 53 187 8 226 19L240 7L237 24L260 46L256 56L245 57L225 45Q211 37 204 66Q198 86 178 94Z"/>' +
-      '<path d="M221 20Q198 7 172 34L186 30L153 47L183 44L169 55L203 42Z"/>' +
-      '<circle cx="231" cy="31" r="1.7" fill="#DED5BF"/><path stroke="#94503B" stroke-width="4" d="M213 40L238 24M240 51L253 40"/></g>' +
+      '<defs><path id="hind" d="M69 68C82 56 103 66 102 83Q101 95 92 102L68 122' +
+        'Q65 125 64 132L60 148Q61 153 58 156L61 161L66 165V167H51L52 160L50 154' +
+        'Q49 151 52 147L55 126L54 120Q67 105 67 95C64 84 63 75 69 68Z"/>' +
+      '<path id="fore" d="M164 73Q175 62 190 73C192 92 183 103 183 114Q185 119 182 124' +
+        'L181 148Q184 152 182 155L186 160L193 165V167H178L177 161L172 154L174 148' +
+        'L173 125Q170 120 172 115C172 102 162 95 164 73Z"/></defs>' +
+      '<g fill="#716555"><use href="#hind" class="rear"/><use href="#fore" class="front"/></g>' +
+      '<path d="M79 55C45 40 45 82 8 91Q19 93 29 89Q24 96 13 101C42 100 49 77 63 67L51 82Q64 69 81 63Z"/>' +
+      '<path d="M63 75C63 54 80 44 102 50C146 63 153 42 174 48C206 57 202 99 174 101' +
+        'C142 111 122 90 101 96C82 102 63 97 63 75Z"/>' +
+      '<g class="neck"><path d="M150 54C180 45 187 11 222 18L226 8Q230 11 230 18L240 6' +
+        'Q241 14 236 21Q245 25 247 32L264 48Q267 52 262 58Q259 62 253 59L234 46' +
+        'Q226 49 219 41C206 47 206 70 194 88Q185 100 170 97Z"/>' +
+      '<path d="M224 19C194 5 182 34 157 33Q164 36 172 35L150 45Q165 46 178 40L168 49Q193 42 207 26Z"/>' +
+      '<path fill="none" stroke="#a45539" stroke-width="3" d="M220 41L236 21M229 30L253 51M247 55L259 43"/>' +
+      '<path fill="#ded5bf" d="M235 30Q238 27 241 30Q239 34 235 30ZM257 52Q258 48 262 51Q260 54 257 52Z"/></g>' +
       '<use href="#hind" class="rear"/><use href="#fore" class="front"/></svg>';
     var legs = horse.querySelectorAll('use');
     var neck = horse.querySelector('.neck');
@@ -1143,6 +1151,12 @@
             p = point(++step);
             ink.lineTo(p[0], p[1]);
           }
+          // Reuse the pen-down path for a faint halo, including on replay.
+          ink.globalAlpha = .075;
+          ink.lineWidth = 5;
+          ink.stroke();
+          ink.globalAlpha = .54;
+          ink.lineWidth = 1.7;
           ink.stroke();
         }
         if (step < end) {
@@ -1166,9 +1180,7 @@
         var h = s.now.getHours();
         phase = h * 2.39996;
         ratio = (2 + h % 5) * (1.003 + ((s.dailySeed % 101) - 50) * .000006);
-        ink.strokeStyle = '#6E7276';
-        ink.globalAlpha = .58;
-        ink.lineWidth = 1.35;
+        ink.strokeStyle = '#E4E1D8';
         step = 0;
       }
       var start = m * 1200;
@@ -1374,7 +1386,7 @@
           var edge = unit((count - band) * .8);
           if (changed.indexOf(i) >= 0) edge *= unit(sweep * (count + 1) - band);
           // Little-endian RGBA on Tizen. Fade the ridges back into the raked sand.
-          var v = Math.round(139 + wave * 21 * unit(band + .4) - 48 * unit(1 - radius / 6));
+          var v = Math.round(108 + wave * 16 * unit(band + .4) - 46 * unit(1 - radius / 6));
           palette[k * 4 + i] = (v + 10) | ((v - 4) << 8) | ((v - 24) << 16) | (Math.round(edge * 238) << 24);
         }
       });

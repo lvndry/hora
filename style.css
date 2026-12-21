@@ -354,16 +354,24 @@ body {
   background: repeating-linear-gradient(90deg, #25231f20 0, #25231f20 1px, transparent 1px, transparent 5%),
     repeating-linear-gradient(#25231f19 0, #25231f19 1px, transparent 1px, transparent 20%);
 }
-.horse { position: absolute; width: 28%; height: 100%; color: #39352e; }
+/* One static tile for both sprocket rails, clear of the moving frame. */
+.film::before, .film::after {
+  content: ""; position: absolute; left: 0; width: 100%; height: 7%;
+  background: #302c25 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 20' preserveAspectRatio='none'%3E%3Crect x='9' y='5' width='14' height='10' rx='2' fill='%23ded5bf'/%3E%3C/svg%3E") repeat-x;
+  background-size: 2.5% 100%;
+}
+.film::before { top: 0; }
+.film::after { bottom: 0; }
+.horse { position: absolute; top: 7%; width: 28%; height: 86%; color: #302c25; }
 .rear { transform-origin: 84px 79px; }
 .front { transform-origin: 177px 82px; }
 .neck { transform-origin: 181px 71px; }
 .shutter {
-  position: absolute; left: 30%; width: 40%; height: 100%; transform: translateX(-180%);
+  position: absolute; top: 7%; left: 30%; width: 40%; height: 86%; transform: translateX(-180%);
   background: repeating-linear-gradient(90deg, #ded5bf60 0, #ded5bf60 .5vh, #25231f52 .5vh, #25231f52 .63vh);
 }
 .registration {
-  position: absolute; top: 0; left: 49.9%; width: .2%; height: 6%;
+  position: absolute; top: 7%; left: 49.9%; width: .2%; height: 6%;
   background: #94503B; opacity: .32;
 }
 
@@ -386,7 +394,7 @@ body {
 [data-skin="harmonograph"] .figure { transform: none; }
 [data-skin="harmonograph"] #scene-bg::after {
   content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-  background: radial-gradient(ellipse at 50% 48%, #101112b3 28%, #10111299 47%, transparent 69%);
+  background: radial-gradient(ellipse at 50% 48%, #101112a6 28%, #10111259 47%, transparent 64%);
 }
 [data-skin="harmonograph"] .flip-date { text-shadow: 0 0 .6vh #101112, 0 0 1vh #101112; }
 .nib {
@@ -414,20 +422,31 @@ body {
 
 /* ---------- Rake · Sand ---------- */
 #stage[data-skin="rake"] {
-  --page: #958670; --digit: #fff7e6; --cap: #fff7e6; --date-y: 90%;
+  --page: #766850; --digit: #fff7e6; --cap: #fff7e6; --date-y: 90%;
 }
 [data-skin="rake"] #scene-bg {
   background:
-    repeating-linear-gradient(174deg, #56483366 0, #56483366 1px, #ffedc84d 2px, transparent 4px, transparent 8px),
-    linear-gradient(135deg, #a39780, #796c57);
+    repeating-linear-gradient(174deg, #42362466 0, #42362466 1px, #ffedc82b 2px, transparent 4px, transparent 8px),
+    linear-gradient(135deg, #84765f, #60533f);
 }
 [data-skin="rake"] .figure { transform: none; }
 [data-skin="rake"] .figure path {
-  stroke: #625541; stroke-width: 4; stroke-linejoin: round; paint-order: stroke;
+  stroke: #453b2c; stroke-width: 5; stroke-linejoin: round; paint-order: stroke;
 }
-[data-skin="rake"] .figure svg { filter: drop-shadow(.2vh .48vh .25vh #423928); }
+[data-skin="rake"] .figure svg {
+  overflow: visible;
+  filter: drop-shadow(0 -.16vh 0 #f6e5c4) drop-shadow(.14vh .38vh .16vh #302719);
+}
 [data-skin="rake"] .points i {
-  border-radius: 65% 39% 57% 47%; box-shadow: .2vh .42vh .25vh #423928;
+  width: 5.4vh; height: 4.2vh; border-radius: 64% 36% 49% 51% / 65% 55% 45% 35%;
+  background: radial-gradient(ellipse at 32% 14%, #918a7c, #514e46 48%, #292823 84%);
+  border-top: .22vh solid #d6c9ac;
+  box-shadow: 0 .18vh 0 #211f1a, .18vh .44vh .28vh #281f16cc;
+}
+[data-skin="rake"] .points i + i { border-radius: 42% 58% 37% 63% / 56% 64% 36% 44%; }
+[data-skin="rake"] .flip-date {
+  padding: 6vh 0; margin-top: -6vh;
+  background: radial-gradient(ellipse 42% 50% at center, #31281de6 0, #31281dc4 40%, transparent 100%);
 }
 [data-skin="rake"] .flip-date, [data-skin="rake"] .apm { text-shadow: 0 .12vh .3vh #382e20; }
 
