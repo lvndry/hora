@@ -179,7 +179,7 @@ body {
   position: absolute; top: var(--date-y); left: 6%; right: 6%; text-align: center;
   font-size: 2vh; line-height: 1.4; letter-spacing: .29em;
 }
-.surface, .drift, .stone, .sunshaft, .uplight, .perspective, .garden {
+.surface, .drift, .stone, .sunshaft, .uplight, .garden {
   position: absolute; top: 0; left: 0; width: 100%; height: 100%;
 }
 
@@ -320,27 +320,6 @@ body {
 .shuttle { position: absolute; height: .26vh; width: 100%; background: #9B443A; }
 .selvedge { position: absolute; right: 5%; width: .36vw; height: 4.167%; background: #bf6354; opacity: .6; }
 
-/* ---------- Passage · Monolith ---------- */
-#stage[data-skin="passage"] { --page: #090C10; --digit: #D5DEE4; --cap: #95a3af; }
-.perspective {
-  background: linear-gradient(to top right, transparent 49.9%, #253541 50%, transparent 50.1%),
-    linear-gradient(to bottom right, transparent 49.9%, #253541 50%, transparent 50.1%);
-}
-.bay, .arch {
-  position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 1.5vh;
-  border: 1px solid #718593; border-top-color: #b7c8d4; box-shadow: 0 0 0 .68vh #25354165;
-}
-.bay { left: 30%; top: 30%; width: 40%; height: 40%; }
-.chamber { border-color: #D5DEE4; }
-.arch { border-radius: inherit; border-width: .12vh; box-shadow: none; }
-.form0 { width: 22.5%; left: 38.75%; border-radius: 50%; }
-.form1 { border-radius: 50% 50% 0 0; }
-.form2 { width: 28%; left: 36%; border-radius: 40vh 40vh 1vh 1vh; }
-.form3 { border-radius: 50% / 16%; }
-.form4 { border-radius: 11vh; }
-.form5 { border-radius: 0; border-right: 1.6vh double #647d8e; border-left: 1.6vh double #647d8e; }
-[data-skin="passage"] .figure, [data-skin="passage"] .flip-date { text-shadow: 0 0 1vh #090c10, 0 0 2vh #090c10; }
-
 /* ---------- Ferrum · Magnetite ---------- */
 #stage[data-skin="ferrum"] {
   --page: #111315; --digit: #E0E2DD; --cap: #8fa3ad; --face-y: 49%; --date-y: 71%;
@@ -387,3 +366,93 @@ body {
   position: absolute; top: 0; left: 49.9%; width: .2%; height: 6%;
   background: #94503B; opacity: .32;
 }
+
+/* ---------- Perch · Wire ---------- */
+#stage[data-skin="perch"] {
+  --page: #171A1C; --digit: #C9CFD2; --cap: #8A9199; --face-y: 52%;
+}
+[data-skin="perch"] .figure { transform: translateY(-.46vh); }
+.sky { position: absolute; top: 0; left: 0; width: 100%; height: 36.1111%; }
+[data-skin="perch"] .slot::before {
+  content: ""; position: absolute; width: 100%; height: .17vh; top: 0; left: 0;
+  background: #8A9199; box-shadow: 0 .11vh #454b50;
+}
+[data-skin="perch"] .points i { width: 3.2vh; height: 3.2vh; }
+
+/* ---------- Harmonograph · Graphite ---------- */
+#stage[data-skin="harmonograph"] {
+  --page: #101112; --digit: #E4E1D8; --cap: #b6b4ae; --date-y: 90%;
+}
+[data-skin="harmonograph"] .figure { transform: none; }
+[data-skin="harmonograph"] #scene-bg::after {
+  content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  background: radial-gradient(ellipse at 50% 48%, #101112b3 28%, #10111299 47%, transparent 69%);
+}
+[data-skin="harmonograph"] .flip-date { text-shadow: 0 0 .6vh #101112, 0 0 1vh #101112; }
+.nib {
+  position: absolute; top: 0; left: 0; margin: -.34vh; height: .68vh; width: .68vh; z-index: 1;
+  background: #c6c4bd; border-radius: 50%; box-shadow: 0 0 .9vh #e4e1d888;
+}
+
+/* ---------- Ductus · Sumi ---------- */
+#stage[data-skin="ductus"] {
+  --page: #F1EDE2; --digit: #1A1A18; --cap: #675f52;
+}
+[data-skin="ductus"] .grain { mix-blend-mode: multiply; opacity: .14; }
+[data-skin="ductus"] .figure { transform: scale(1.04, 1.16); }
+[data-skin="ductus"] canvas { width: 100%; height: 100%; display: block; }
+.bristles { position: absolute; top: 0; left: 0; }
+[data-skin="ductus"] .points i {
+  border-radius: 53% 42% 60% 41%; transform: rotate(26deg) scale(.85, 1.12);
+}
+[data-skin="ductus"] .points i + i { transform: rotate(41deg) scale(.91, 1.08); }
+.seal {
+  position: absolute; top: 60%; left: 86.8%; width: 6.2vh; height: 6.2vh;
+  color: #B03A2E; border: .42vh solid; border-radius: 9% 5% 10% 7%;
+  fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: square;
+}
+
+/* ---------- Rake · Sand ---------- */
+#stage[data-skin="rake"] {
+  --page: #958670; --digit: #fff7e6; --cap: #fff7e6; --date-y: 90%;
+}
+[data-skin="rake"] #scene-bg {
+  background:
+    repeating-linear-gradient(174deg, #56483366 0, #56483366 1px, #ffedc84d 2px, transparent 4px, transparent 8px),
+    linear-gradient(135deg, #a39780, #796c57);
+}
+[data-skin="rake"] .figure { transform: none; }
+[data-skin="rake"] .figure path {
+  stroke: #625541; stroke-width: 4; stroke-linejoin: round; paint-order: stroke;
+}
+[data-skin="rake"] .figure svg { filter: drop-shadow(.2vh .48vh .25vh #423928); }
+[data-skin="rake"] .points i {
+  border-radius: 65% 39% 57% 47%; box-shadow: .2vh .42vh .25vh #423928;
+}
+[data-skin="rake"] .flip-date, [data-skin="rake"] .apm { text-shadow: 0 .12vh .3vh #382e20; }
+
+/* ---------- Moiré · Riley ---------- */
+#stage[data-skin="moire"] {
+  --page: #F5F3EE; --digit: #111; --cap: #393834; --face-y: 50%; --date-y: 73%;
+}
+.grating {
+  position: absolute; top: -23%; left: -10%; width: 120%; height: 146%;
+  background: repeating-linear-gradient(107deg, #333 0, #333 2px, transparent 4px, transparent 7px, #333 8px);
+  opacity: .63;
+}
+[data-skin="moire"] .figure { transform: none; }
+[data-skin="moire"] .flip-stack::before {
+  content: ""; position: absolute; top: 22%; left: 9%; width: 82%; height: 56%;
+  background: var(--page); border-radius: 1vh;
+}
+
+/* ---------- Pinscreen · Chrome ---------- */
+#stage[data-skin="pinscreen"] {
+  --page: #15171A; --digit: #e0e6eb; --cap: #b9c0c9; --face-y: 50%; --date-y: 83.6%;
+}
+[data-skin="pinscreen"] #scene-bg { background: radial-gradient(ellipse at 30% 20%, #282d32, #101114); }
+[data-skin="pinscreen"] .figure { transform: none; }
+[data-skin="pinscreen"] .figure svg { filter: drop-shadow(0 .42vh #758292) drop-shadow(0 .62vh .52vh #000); }
+[data-skin="pinscreen"] .points i { box-shadow: 0 .42vh #758292, 0 .82vh .52vh #000; }
+[data-skin="pinscreen"] .apm { right: 0; bottom: -5.8vh; }
+[data-skin="ductus"] .apm { right: 0; bottom: -5.2vh; }

@@ -6,13 +6,16 @@
   var STORE_KEY = 'hora.v4';
   var SKIN_ORDER = [
     'roll', 'noir', 'cloister', 'carry', 'porter', 'rime', 'resonance',
-    'loom', 'passage', 'ferrum', 'herbarium', 'canter', 'random'
+    'loom', 'ferrum', 'herbarium', 'canter', 'perch', 'harmonograph',
+    'ductus', 'rake', 'moire', 'pinscreen', 'random'
   ];
   var SKINS = SKIN_ORDER.slice(0, -1);
   var NAMES = {
     roll: 'Roll', noir: 'Noir', cloister: 'Cloister', carry: 'Carry',
     porter: 'Porter', rime: 'Rime', resonance: 'Resonance', loom: 'Loom',
-    passage: 'Passage', ferrum: 'Ferrum', herbarium: 'Herbarium', canter: 'Canter'
+    ferrum: 'Ferrum', herbarium: 'Herbarium', canter: 'Canter', perch: 'Perch',
+    harmonograph: 'Harmonograph', ductus: 'Ductus', rake: 'Rake',
+    moire: 'Moiré', pinscreen: 'Pinscreen'
   };
   var AUTO_PERIOD_MS = 10 * 60 * 1000;
 
@@ -422,10 +425,11 @@
         state.changed.push(i);
         old.classList.add('outgoing');
         el.parentNode.appendChild(old);
-        var fade = play(old, [{ opacity: 1 }, { opacity: 0 }], 390);
+        var delay = world.delay ? world.delay(state) : 0;
+        var fade = play(old, [{ opacity: 1 }, { opacity: 0 }], 390, delay);
         fade.onfinish = function () { old.remove(); };
         var enter = world.enter || [{ opacity: 0 }, { opacity: 1 }];
-        play(el, enter, 490);
+        play(el, enter, 490, delay);
       });
       previous = state.time;
       world.render(state);
@@ -783,46 +787,6 @@
     };
   }
 
-  /* ---------------- Passage · Monolith ---------------- */
-
-  function buildPassage() {
-    part('perspective');
-    var bays = [];
-    for (var i = 0; i < 6; i++) bays.push(part('bay'));
-    function frame(z) {
-      return {
-        transform: 'scale(' + (3.4 * Math.pow(.63, z)) + ')',
-        opacity: .55 * unit(z) * unit(6 - z)
-      };
-    }
-    return { render: function (s) {
-      if (!s.fresh) return;
-      var progress = s.live ? s.second / 60 : 0;
-      bays.forEach(function (bay, i) {
-        // A bay keeps its identity as it advances from the far end to the viewer.
-        var opening = (s.minute + i - 1 + 1440) % 1440;
-        var room = opening / 60;
-        bay.className = 'bay';
-        bay.innerHTML = '';
-        if (opening % 60 === 0) {
-          bay.classList.add('chamber', 'form' + room % 6);
-          bay.dataset.room = room;
-          for (var j = 0; j <= Math.floor(room / 6); j++) part('arch', bay).style.transform = 'scale(' + (.95 - j * .055) + ')';
-        } else bay.removeAttribute('data-room');
-        var start = i + 1;
-        var end = frame(start - 1);
-        Object.assign(bay.style, s.live ? end : frame(start));
-        if (s.live) {
-          var frames = [];
-          for (var step = 0; step <= 8; step++) frames.push(frame(start - step / 8));
-          play(bay, frames, 60000, -progress * 60000, 'linear');
-        } else if (s.animate) {
-          play(bay, [frame(start + 1), frame(start)], 9500, 0, 'linear');
-        }
-      });
-    }};
-  }
-
   /* ---------------- Ferrum · Magnetite ---------------- */
 
   function buildFerrum(digits) {
@@ -1063,6 +1027,468 @@
     }};
   }
 
+  /* ---------------- Perch · Wire ---------------- */
+
+  function buildPerch() {
+    // A single strip above the type keeps the lift to one layer, even at :59.
+    var sky = surface(1920, 390, 'sky');
+    var flight = painter();
+    var flock = [];
+    var wind;
+    // A permutation of fifteen places per wire. Leave the last space
+    // beside the half-hour bird so it can spread its wings.
+    for (var id = 1; id <= 59; id++) {
+      var index = (id * 17 + 26) % 60;
+      if (index === 56) index = 30;
+      else if (index === 30) index = 56;
+      var wire = index % 4;
+      var slot = Math.floor(index / 4);
+      flock.push({
+        x: [288, 576, 1056, 1344][wire] + 13 + slot * 18.7 - (id === 30 ? 9 : 0),
+        size: id === 30 ? 1.72 : .9 + .09 * (id % 3),
+        phase: id * 2.4, marked: id === 17, wire: wire
+      });
+    }
+    function bird(b, x, y, wing) {
+      sky.save();
+      sky.translate(x, y);
+      sky.scale(wind * b.size, b.size * (wing ? 1 : 1.36));
+      sky.fillStyle = '#8A9199';
+      sky.fill(body);
+      if (wing) {
+        sky.fill(wing > 0 ? wingsUp : wingsDown);
+      } else {
+        sky.fillRect(0, -4, 1, 5);
+        sky.fillRect(3, -4, 1, 5);
+      }
+      sky.fillStyle = '#171A1C';
+      sky.fillRect(4, -9, 1.4, 1.4);
+      if (b.marked) {
+        sky.fillStyle = '#FFF';
+        sky.fillRect(-4, -6.5, 7, 2.5);
+      }
+      sky.restore();
+    }
+    var body = new Path2D('M-10 -2L-5 -6Q-1 -7 1 -10Q5 -13 7 -9L10 -8L7 -7Q5 1 -2 -3L-5 -5Z');
+    var wingsUp = new Path2D('M4 -5Q-2 -18 -14 -16L-4 -5Z');
+    var wingsDown = new Path2D('M4 -7Q-8 -6 -11 6L-1 -2Z');
+    function draw(count, event, t, s, focus) {
+      sky.clearRect(0, 0, 1920, 390);
+      for (var i = 0; i < count; i++) {
+        var b = flock[i], x = b.x, y = 367, flying = false;
+        if (event === 'lift') {
+          var u = unit(t / 1.9);
+          var a = t * 1.2 + b.phase;
+          var cx = 960 + wind * (370 * Math.sin(t * .75) + 1710 * Math.pow(t / 12, 5));
+          x += u * (cx - x + 308 * Math.cos(a) + 126 * Math.sin(a * .54));
+          y += u * (154 - y + 58 * Math.sin(a) + 47 * Math.cos(t * 1.7 + x / 215));
+          flying = true;
+        } else if (event === 'land' && i === count - 1) {
+          var left = 1 - t / 2.4;
+          x += wind * -490 * left * left;
+          y -= 420 * left + 55 * Math.sin(left * 8);
+          flying = left > 0;
+        } else if (event === 'land' && t < .55 && s.changed.indexOf(b.wire) >= 0) {
+          y -= 13 * Math.sin(Math.PI * t / .55);
+        } else if (event === 'idle' && (i === focus || (count === 59 && s.second >= 55 && i % 4 === focus % 4))) {
+          y -= Math.sin(t * Math.PI) * (count === 59 ? 5 : 2);
+        }
+        bird(b, x, y, flying ? (Math.sin(t * 50 + b.phase) > 0 ? 1 : -1) : 0);
+      }
+    }
+    return {
+      solar: true, stop: flight.stop,
+      delay: function (s) { return s.minute % 60 ? 0 : 950; },
+      render: function (s) {
+        var m = s.minute % 60;
+        if (s.fresh) {
+          wind = s.minute < (s.solar.noon || (s.solar.sunrise + s.solar.sunset) / 2) ? 1 : -1;
+          if (!s.animate) return draw(m);
+          var duration = m ? 2400 : 12000;
+          flight.run(24, duration, function (ms) {
+            if (ms === duration) draw(m);
+            else draw(m || 59, m ? 'land' : 'lift', ms / 1000, s);
+          });
+        } else if (s.live && m && s.second >= 3) {
+          var focus = (s.dailySeed + s.minute + Math.floor(s.second) * 7) % m;
+          flight.run(8, 940, function (ms) { draw(m, 'idle', ms / 940, s, focus); });
+        }
+      }
+    };
+  }
+
+  /* ---------------- Harmonograph · Graphite ---------------- */
+
+  function buildHarmonograph() {
+    var ink = surface(1920, 1080);
+    var nib = part('nib');
+    var pen = painter();
+    var step = 0, ratio, phase;
+    // Twenty samples per second. Advance on this same lattice after wake,
+    // skipping exactly the last twenty segments of each minute.
+    function point(k) {
+      var t = k * Math.PI / 613;
+      var r = Math.exp(-.32 * k / 72000);
+      return [960 + r * (451 * Math.cos(t + phase) + 406 * Math.cos(t * ratio)),
+        516 + r * (251 * Math.sin(t + phase) - 224 * Math.sin(t * ratio))];
+    }
+    function trace(end) {
+      var p = point(step);
+      while (step < end) {
+        var stop = Math.min(end, step + 1180 - step % 1200);
+        if (step < stop) {
+          ink.beginPath();
+          ink.moveTo(p[0], p[1]);
+          while (step < stop) {
+            p = point(++step);
+            ink.lineTo(p[0], p[1]);
+          }
+          ink.stroke();
+        }
+        if (step < end) {
+          step = Math.min(end, stop + 20);
+          p = point(step);
+        }
+      }
+      nib.style.transform = 'translate(' + p[0] / 19.2 + 'vw,' + p[1] / 10.8 + 'vh)';
+      nib.hidden = step % 1200 >= 1180;
+    }
+    return { stop: pen.stop, render: function (s) {
+      if (!s.fresh) return;
+      var m = s.minute % 60;
+      if (!m || ratio === undefined) {
+        if (s.animate) {
+          trace(72000);
+          var old = ink.canvas;
+          play(old, [{ opacity: 1 }, { opacity: 0 }], 30000).onfinish = function () { old.remove(); };
+          ink = surface(1920, 1080);
+        } else ink.clearRect(0, 0, 1920, 1080);
+        var h = s.now.getHours();
+        phase = h * 2.39996;
+        ratio = (2 + h % 5) * (1.003 + ((s.dailySeed % 101) - 50) * .000006);
+        ink.strokeStyle = '#6E7276';
+        ink.globalAlpha = .58;
+        ink.lineWidth = 1.35;
+        step = 0;
+      }
+      var start = m * 1200;
+      trace(start + Math.floor(s.second * 20));
+      if (s.live) pen.run(20, (60 - s.second) * 1000, function (ms) {
+        trace(start + Math.floor((s.second + ms / 1000) * 20));
+      });
+    }};
+  }
+
+  /* ---------------- Ductus · Sumi ---------------- */
+
+  function brushPaper() { return '<canvas width="288" height="420"></canvas>'; }
+
+  function buildDuctus(digits) {
+    // Separate pen-down paths in writing order, in local paper coordinates.
+    var forms = [
+      ['M150 40C22 23 10 380 139 378C257 377 274 45 144 40'],
+      ['M55 121Q114 84 157 39L141 374', 'M56 378L221 371'],
+      ['M47 125C63 -7 265 15 229 138Q214 191 42 377Q162 361 248 371'],
+      ['M44 94Q89 15 194 46C270 74 188 176 108 196C296 154 268 399 114 375Q54 368 36 311'],
+      ['M185 35L36 268L254 254', 'M201 62L181 385'],
+      ['M79 45L57 196C163 116 274 198 220 315C187 392 81 399 41 330', 'M74 49L232 39'],
+      ['M218 45C111 25 40 170 46 271C56 415 229 410 235 276C240 146 99 155 48 247'],
+      ['M33 59L247 42Q140 211 93 382'],
+      ['M149 38C67 38 13 119 144 201C282 281 239 376 139 378C36 379 -4 283 143 201C268 127 230 37 144 38'],
+      ['M233 158C246 -5 62 3 49 136C40 262 179 252 232 155Q218 368 72 382']
+    ];
+    // Sun through Saturday, cut into the seal as 日 月 火 水 木 金 土.
+    var marks = [
+      'M6 4H18V20H6ZM6 12H18', 'M4 21Q7 17 7 12V4H18V20H15M7 9H18M7 14H18',
+      'M12 3Q13 17 3 21M12 10Q14 18 21 21M4 8L6 13M20 7L16 12',
+      'M12 3V21H9M3 9H8Q7 15 3 18M12 7Q15 16 21 18M20 6L15 11',
+      'M3 8H21M12 3V21M12 8Q8 16 3 18M12 8Q16 16 21 18',
+      'M2 10L12 3L22 10M6 10H18M4 14H20M12 10V20M4 20H20M6 16L8 19M18 16L16 19',
+      'M5 10H19M12 3V20M3 20H21'
+    ];
+    var seal = part('seal');
+    var hand = painter();
+    var samples = {};
+    function sample(d) {
+      var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', d);
+      var length = path.getTotalLength(), points = [];
+      var count = Math.ceil(length / 2);
+      for (var j = 0; j <= count; j++) {
+        var p = path.getPointAtLength(j * length / count);
+        points.push({ x: p.x, y: p.y });
+      }
+      return points;
+    }
+    function write(el, n, dry, seed, liveTip) {
+      var ctx = el.firstChild.getContext('2d');
+      ctx.clearRect(0, 0, 288, 420);
+      ctx.lineCap = 'butt';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 28 - dry * 10;
+      ctx.strokeStyle = '#aaa295';
+      forms[n].forEach(function (d) { ctx.stroke(new Path2D(d)); });
+      ctx.lineCap = 'round';
+      // Isolate a few loose hairs on the newest digit. Only their opacity
+      // changes as the ink dries, leaving the body of the numeral solid.
+      var tip = ctx;
+      if (liveTip) {
+        var loose = part('bristles', el, 'canvas');
+        loose.width = 288;
+        loose.height = 420;
+        tip = loose.getContext('2d');
+        tip.lineCap = 'round';
+        tip.strokeStyle = '#1A1A18';
+      }
+      var strokes = samples[n] || (samples[n] = forms[n].map(sample));
+      var random = randomFrom(seed);
+      var load = 1 - .7 * dry;
+      // A dense core and twelve split bristles. Fixed offsets persist along
+      // the normal of the stroke, so bare paper shows through in long streaks.
+      var brush = [{ offset: 0, width: .44 + load * .92 }];
+      for (var k = 0; k < 12; k++) brush.push({
+        offset: (k % 2 ? -1 : 1) * (.36 + Math.floor(k / 2) * .126),
+        width: (.13 + random() * .15) * (.28 + load)
+      });
+      var offsets = [];
+      var duration = 0;
+      strokes.forEach(function (points) { duration += 320 + points.length * 2; });
+      ctx.strokeStyle = '#1A1A18';
+      function paint(ms) {
+        var start = 0;
+        strokes.forEach(function (points, i) {
+          var span = 320 + points.length * 2;
+          var t = unit((ms - start) / span);
+          start += span;
+          var end = Math.floor((points.length - 1) * (.5 - .5 * Math.cos(Math.PI * t)));
+          var first = offsets[i] || 0;
+          if (first >= end) return;
+          for (var j = first; j < end; j++) {
+            var a = points[j], b = points[j + 1], dx = b.x - a.x, dy = b.y - a.y;
+            var len = Math.sqrt(dx * dx + dy * dy) || 1;
+            var pressure = .83 + .12 * Math.sin(j * .041 + i) + .09 * dy / len;
+            var r = (17 + load * 12) * pressure * (.62 + .38 * unit((points.length - j) / 22));
+            for (var l = 0; l < brush.length; l++) {
+              var hair = brush[l], offset = hair.offset * r;
+              var layer = l && l % 3 === 0 ? tip : ctx;
+              layer.lineWidth = r * hair.width;
+              layer.beginPath();
+              layer.moveTo(a.x - dy / len * offset, a.y + dx / len * offset);
+              layer.lineTo(b.x - dy / len * offset, b.y + dx / len * offset);
+              layer.stroke();
+            }
+          }
+          offsets[i] = end;
+        });
+      }
+      return { duration: duration, paint: paint };
+    }
+    return { stop: hand.stop, render: function (s) {
+      var m = s.minute % 60;
+      if (s.fresh) {
+        var queue = [], duration = 0;
+        digits.forEach(function (el, i) {
+          var job = write(el, s.time[i], m / 60, s.dailySeed + i * 347 + m, i === 3 && s.live);
+          if (s.changed.indexOf(i) < 0) job.paint(job.duration);
+          else {
+            job.start = duration;
+            duration += job.duration;
+            queue.push(job);
+          }
+        });
+        if (duration) hand.run(24, duration, function (ms) {
+          queue.forEach(function (job) { job.paint(ms - job.start); });
+        });
+        if (!m || !s.animate) {
+          seal.innerHTML = '<svg viewBox="0 0 24 24"><path d="' + marks[s.now.getDay()] + '"/></svg>';
+          var angle = 'rotate(' + ((s.dailySeed + s.now.getHours() * 7) % 13 - 6) + 'deg)';
+          seal.style.transform = angle;
+          if (s.animate) play(seal, [
+            { transform: angle + ' scale(1.7)', opacity: 0 },
+            { transform: angle + ' scale(.91)', opacity: 1 },
+            { transform: angle + ' scale(1)', opacity: 1 }
+          ], 450, duration);
+        }
+      }
+      if (s.live) {
+        var gloss = .86 - s.second * .005;
+        var hairs = digits[3].lastChild;
+        hairs.style.opacity = gloss;
+        if (s.animate) play(hairs, [{ opacity: gloss }, { opacity: gloss + .13 }, { opacity: gloss }], 1000);
+      }
+    }};
+  }
+
+  /* ---------------- Rake · Sand ---------------- */
+
+  function buildRake() {
+    // At 720p one distance field replaces up to 130 nested outline layers.
+    // Rebuild it on the minute. The straight comb marks stay in CSS.
+    var w = 1280, h = 720;
+    var sand = surface(w, h);
+    var ripple = painter();
+    var field = new Uint16Array(w * h);
+    var pixels = sand.createImageData(w, h);
+    var colors = new Uint32Array(pixels.data.buffer);
+    var palette = new Uint32Array(4096);
+    var centers = [288, 480, 800, 992];
+    function distance(time) {
+      sand.clearRect(0, 0, w, h);
+      centers.forEach(function (x, i) {
+        sand.save();
+        sand.translate(x, 346);
+        sand.scale(.72, .72);
+        sand.translate(-120, -180);
+        sand.fillStyle = 'rgb(' + (i * 64) + ',0,0)';
+        sand.fill(new Path2D(outlines[time[i]]), 'evenodd');
+        sand.restore();
+      });
+      var mask = sand.getImageData(0, 0, w, h).data;
+      // Chamfer distances in quarter pixels, with two extra low bits for
+      // the stone ID. Every step must be a multiple of four to preserve it.
+      field.fill(4095);
+      var j;
+      for (j = 2 * w + 2; j < field.length - 2 * w - 2; j++) {
+        field[j] = mask[j * 4 + 3] > 127 ? Math.round(mask[j * 4] / 64) :
+          Math.min(4095, field[j - 1] + 16, field[j - w] + 16,
+            field[j - w - 1] + 24, field[j - w + 1] + 24,
+            field[j - w - 2] + 36, field[j - w + 2] + 36,
+            field[j - 2 * w - 1] + 36, field[j - 2 * w + 1] + 36);
+      }
+      for (j = field.length - 2 * w - 3; j > 2 * w + 1; j--) {
+        field[j] = Math.min(field[j], field[j + 1] + 16, field[j + w] + 16,
+          field[j + w + 1] + 24, field[j + w - 1] + 24,
+          field[j + w + 2] + 36, field[j + w - 2] + 36,
+          field[j + 2 * w + 1] + 36, field[j + 2 * w - 1] + 36);
+      }
+    }
+    function rings(ages, seconds, changed, sweep) {
+      ages.forEach(function (age, i) {
+        var count = Math.max(1, Math.min(60, age));
+        var pitch = Math.min(10, 176 / count);
+        var phase = (seconds / 12 + i * .29) % 1;
+        for (var k = 0; k < 1024; k++) {
+          var radius = k / 4;
+          var band = (radius - 6) / pitch;
+          var wave = Math.sin(2 * Math.PI * (band - phase));
+          var edge = unit((count - band) * .8);
+          if (changed.indexOf(i) >= 0) edge *= unit(sweep * (count + 1) - band);
+          // Little-endian RGBA on Tizen. Fade the ridges back into the raked sand.
+          var v = Math.round(139 + wave * 21 * unit(band + .4) - 48 * unit(1 - radius / 6));
+          palette[k * 4 + i] = (v + 10) | ((v - 4) << 8) | ((v - 24) << 16) | (Math.round(edge * 238) << 24);
+        }
+      });
+      for (var j = 0; j < field.length; j++) colors[j] = palette[field[j]];
+      sand.putImageData(pixels, 0, 0);
+    }
+    return { stop: ripple.stop, render: function (s) {
+      if (!s.fresh) return;
+      var m = s.minute % 60, h = s.now.getHours();
+      // The leading 1 in twelve-hour mode survives noon and midnight.
+      var lead = settings.h24 ? h % 10 : (h % 12 + 2) % 12;
+      if (!settings.h24 && lead >= 3) lead -= 3;
+      var ages = [lead * 60 + m, m, m % 10, 0];
+      distance(s.time);
+      var t = s.second;
+      rings(ages, t, s.changed, s.animate ? 0 : 1);
+      if (s.live || s.animate) ripple.run(6, s.live ? (60 - s.second) * 1000 : 6000, function (ms) {
+        rings(ages, t + (s.live ? ms / 1000 : 0), s.changed, unit(ms / 6000));
+      });
+    }};
+  }
+
+  /* ---------------- Moiré · Riley ---------------- */
+
+  function buildMoire() {
+    // TV-panel shimmer risk: sharpening and motion smoothing can make fine
+    // diagonals crawl. Keep an eight-pixel pitch, soft edges and a solid plate.
+    part('grating');
+    var moving = part('grating');
+    var drift;
+    function stop() { if (drift) drift.cancel(); }
+    return { stop: stop, render: function (s) {
+      if (!s.fresh) return;
+      var m = s.minute % 60;
+      var angle = m * .18;
+      var range = 3 * unit(m / 18);
+      function tilt(sign) { return 'rotate(' + (angle + sign * range) + 'deg)'; }
+      stop();
+      moving.style.transform = tilt(0);
+      if (s.live && m) {
+        drift = moving.animate([{ transform: tilt(-1) }, { transform: tilt(1) }], {
+          duration: 8000, direction: 'alternate', easing: 'ease-in-out',
+          iterations: Infinity, delay: -(s.now.getTime() % 16000)
+        });
+      }
+    }};
+  }
+
+  /* ---------------- Pinscreen · Chrome ---------------- */
+
+  function buildPinscreen() {
+    // One board, one cached atlas of pin heights. Repaint only moving cells.
+    var board = surface(1600, 900);
+    var wave = painter();
+    var pins = [];
+    var lazy = { 130: 20, 214: 26, 587: 33, 672: 39 };
+    var atlas = document.createElement('canvas');
+    atlas.width = 40 * 33;
+    atlas.height = 44;
+    var heads = atlas.getContext('2d');
+    for (var k = 0; k <= 32; k++) {
+      var x = 20 + k * 40, y = 26 - k * .27, r = 9 + k * .09;
+      heads.fillStyle = 'rgba(0,0,0,.68)';
+      heads.beginPath();
+      heads.ellipse(x + 2, 29, r + 1, r, 0, 0, Math.PI * 2);
+      heads.fill();
+      var metal = heads.createRadialGradient(x - 4, y - 5, 0, x, y, r);
+      metal.addColorStop(0, '#ffffff');
+      metal.addColorStop(.33, '#b9c0c9');
+      metal.addColorStop(.84, '#636f7d');
+      metal.addColorStop(1, '#89919a');
+      heads.fillStyle = metal;
+      heads.globalAlpha = .29 + k * .019;
+      heads.beginPath();
+      heads.arc(x, y, r, 0, Math.PI * 2);
+      heads.fill();
+      heads.globalAlpha = 1;
+    }
+    for (var rowIndex = 0; rowIndex < 20; rowIndex++) {
+      for (var col = 0; col < 40; col++) {
+        if (rowIndex >= 6 && rowIndex <= 13 && col >= 5 && col <= 34) continue;
+        if (!settings.h24 && rowIndex === 14 && col >= 32 && col <= 34) continue;
+        if (settings.date && rowIndex >= 16 && rowIndex <= 17 && col >= 10 && col <= 29) continue;
+        var id = rowIndex * 40 + col;
+        var d = Math.min(Math.hypot(col - 12, rowIndex - 4), Math.hypot(col - 29, rowIndex - 15));
+        pins.push({ x: col * 40, y: rowIndex * 45, lag: lazy[id] || 0,
+          delay: d * .077, phase: d * .85 + Math.sin(id * 317) * .2, level: -1 });
+      }
+    }
+    function paint(s, t, animate) {
+      pins.forEach(function (pin) {
+        var delay = s.minute % 60 ? pin.delay : pin.x / 1100;
+        var lag = s.live ? pin.lag : 0;
+        var u = animate || lag ? unit((t - delay - lag) / .56) : 1;
+        var press = .5 - .5 * Math.cos(Math.PI * u);
+        var next = (s.minute % 2 ? -1 : 1) * (pin.lag ? 1 : Math.cos(pin.phase));
+        var lift = 15 + next * 13 * (2 * press - 1) + 10 * Math.sin(Math.PI * press);
+        if (s.live) lift += 1.5 * Math.sin(pin.phase + t * Math.PI / 3);
+        var level = Math.min(32, Math.round(lift));
+        if (level === pin.level) return;
+        pin.level = level;
+        board.clearRect(pin.x, pin.y, 40, 44);
+        board.drawImage(atlas, level * 40, 0, 40, 44, pin.x, pin.y, 40, 44);
+      });
+    }
+    return { stop: wave.stop, render: function (s) {
+      if (!s.fresh) return;
+      paint(s, s.second, s.animate);
+      if (s.live || s.animate) wave.run(20, s.live ? (60 - s.second) * 1000 : 2200, function (ms) {
+        paint(s, s.second + ms / 1000, s.animate);
+      });
+    }};
+  }
+
   /* ---------------- engine registry and wall clock ---------------- */
 
   var ENGINES = {
@@ -1074,10 +1500,15 @@
     rime: function () { return scene(buildRime, glyph); },
     resonance: function () { return scene(buildResonance); },
     loom: function () { return scene(buildLoom); },
-    passage: function () { return scene(buildPassage); },
     ferrum: function () { return scene(buildFerrum, glyph); },
     herbarium: function () { return scene(buildHerbarium); },
-    canter: function () { return scene(buildCanter); }
+    canter: function () { return scene(buildCanter); },
+    perch: function () { return scene(buildPerch, glyph); },
+    harmonograph: function () { return scene(buildHarmonograph, glyph); },
+    ductus: function () { return scene(buildDuctus, brushPaper); },
+    rake: function () { return scene(buildRake, glyph); },
+    moire: function () { return scene(buildMoire, glyph); },
+    pinscreen: function () { return scene(buildPinscreen, glyph); }
   };
 
   function buildClock(skin) {
