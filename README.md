@@ -41,7 +41,7 @@ for Chromium M76 on Samsung TVs (Tizen 5.5+). Build the widget from the
 repository root. The `-FS` option drops stale files from an existing widget.
 
 ```sh
-zip -X -FS hora.wgt config.xml index.html icon.png css/*.css css/engines/*.css js/*.js js/engines/*.js
+zip -X -FS hora.wgt config.xml index.html icon.png css/*.css css/engines/*.css app/*.js app/engines/*.js
 ```
 
 Then install with `sdb install hora.wgt`, or push it through Tizen Homebrew /
