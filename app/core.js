@@ -18,10 +18,12 @@ window.Hora = (function () {
     moire: 'Moiré', pinscreen: 'Pinscreen'
   };
   const AUTO_PERIOD_MS = 10 * 60 * 1000;
-  const engines = Object.create(null);
+  /** The clock registry: every file in app/clocks/ calls register(name, factory) once. */
+  const clocks = Object.create(null);
 
+  /** register(name, factory) — app.js instantiates the factory of the picked clock. */
   function register(name, create) {
-    engines[name] = create;
+    clocks[name] = create;
   }
 
   const DEFAULTS = { h24: true, secs: true, date: true, skin: 'roll', auto: false };
@@ -334,6 +336,6 @@ window.Hora = (function () {
     settings, saveSettings, ensureSolar, phaseOf, tideLevel,
     pad2, dailySeed, randomFrom, unit, stage, row, sceneBg,
     part, surface, painter, play, move, outlines, glyph,
-    engines, register, buildCards, scene
+    clocks, register, buildCards, scene
   };
 })();

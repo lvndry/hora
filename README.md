@@ -1,6 +1,6 @@
 # Hora
 
-Seventeen ambient clock engines for a Samsung TV — an odometer, a split-flap clock,
+Seventeen ambient clocks for a Samsung TV — an odometer, a split-flap clock,
 a sunlit cloister, a zen garden, birds that land on the digits. Pick one with the
 remote, or let Random choose.
 
@@ -41,7 +41,7 @@ for Chromium M76 on Samsung TVs (Tizen 5.5+). Build the widget from the
 repository root. The `-FS` option drops stale files from an existing widget.
 
 ```sh
-zip -X -FS hora.wgt config.xml index.html icon.png css/*.css css/engines/*.css app/*.js app/engines/*.js
+zip -X -FS hora.wgt config.xml index.html icon.png css/*.css css/clocks/*.css app/*.js app/clocks/*.js
 ```
 
 Then install with `sdb install hora.wgt`, or push it through Tizen Homebrew /
