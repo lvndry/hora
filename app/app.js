@@ -1,4 +1,4 @@
-/** Boot Hora, dispatch wall-clock ticks and manage the active engine's lifetime. */
+/** Boot Hora, dispatch wall-clock ticks and manage the active clock's lifetime. */
 (function () {
   'use strict';
 
@@ -12,7 +12,7 @@
     stage.dataset.skin = skin;
     row.innerHTML = '';
     sceneBg.innerHTML = '';
-    active = Hora.engines[skin]();
+    active = Hora.clocks[skin]();
     stage.classList.toggle('world', !!active.scene);
   }
 
